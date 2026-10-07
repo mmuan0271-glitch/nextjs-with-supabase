@@ -1,4 +1,5 @@
 Where does your code live? Inside Github.
+
 Where does your data live, and what is stored there right now? My data lives in Supabase, and my primary data base is stored there.
 
 How does a change get from Claude Code to the live site? List the steps. 
