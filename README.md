@@ -14,4 +14,7 @@ Check the live site — Confirm the deployment succeeded and the changed behavio
 What will you need to add to turn this into your team's app? Use your product manager's feature list. The app must have our version of collecting users data and creating a simple profile called (Smart profile eligibility) onboarding flow where youth input their Age/Grade and ZIP Code. The app must automatically hide or flag programs that require a specific age or residency. And we will make sure there is a term and service agreement since we want a more sensitive agreement.
 
  ![Sign up page](signup.png)
-
+ ![Sign up page](Supabase.png)
+ ![Sign up page](Login.png)
+ ![Sign up page](Beforesite.png)
+ ![Sign up page](Aftersite.png)
