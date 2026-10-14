@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Geist } from "next/font/google";
+import { ADLaM_Display, Geist, Righteous, Roboto } from "next/font/google";
 import { ThemeProvider } from "next-themes";
 import "./globals.css";
 
@@ -9,12 +9,30 @@ const defaultUrl = process.env.VERCEL_URL
 
 export const metadata: Metadata = {
   metadataBase: new URL(defaultUrl),
-  title: "Next.js and Supabase Starter Kit",
-  description: "The fastest way to build apps with Next.js and Supabase",
+  title: "ConnectPHL · Your city. Your possibilities.",
+  description:
+    "Your next step starts here. Explore learning, opportunities, and activities with ConnectPHL.",
 };
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
+  display: "swap",
+  subsets: ["latin"],
+});
+const righteous = Righteous({
+  weight: "400",
+  variable: "--font-righteous",
+  display: "swap",
+  subsets: ["latin"],
+});
+const adlamDisplay = ADLaM_Display({
+  weight: "400",
+  variable: "--font-adlam",
+  display: "swap",
+  subsets: ["latin"],
+});
+const roboto = Roboto({
+  variable: "--font-roboto",
   display: "swap",
   subsets: ["latin"],
 });
@@ -26,7 +44,9 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <body className={`${geistSans.className} antialiased`}>
+      <body
+        className={`${geistSans.className} ${righteous.variable} ${adlamDisplay.variable} ${roboto.variable} antialiased`}
+      >
         <ThemeProvider
           attribute="class"
           defaultTheme="system"

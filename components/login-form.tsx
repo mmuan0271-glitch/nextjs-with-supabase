@@ -2,16 +2,7 @@
 
 import { cn } from "@/lib/utils";
 import { createClient } from "@/lib/supabase/client";
-import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { PasswordField } from "@/components/connect/password-field";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -25,20 +16,28 @@ export function LoginForm({
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const router = useRouter();
+  const errorId = error ? "login-error" : undefined;
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    const supabase = createClient();
     setIsLoading(true);
     setError(null);
 
     try {
+      if (
+        !process.env.NEXT_PUBLIC_SUPABASE_URL ||
+        !process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
+      ) {
+        throw new Error(
+          "Sign-in is temporarily unavailable. Please try again later.",
+        );
+      }
+      const supabase = createClient();
       const { error } = await supabase.auth.signInWithPassword({
         email,
         password,
       });
       if (error) throw error;
-      // Update this route to redirect to an authenticated route. The user already has an active session.
       router.push("/protected");
     } catch (error: unknown) {
       setError(error instanceof Error ? error.message : "An error occurred");
@@ -48,63 +47,60 @@ export function LoginForm({
   };
 
   return (
-    <div className={cn("flex flex-col gap-6", className)} {...props}>
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-2xl">Login</CardTitle>
-          <CardDescription>
-            Enter your email below to login to your account
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <form onSubmit={handleLogin}>
-            <div className="flex flex-col gap-6">
-              <div className="grid gap-2">
-                <Label htmlFor="email">Email</Label>
-                <Input
-                  id="email"
-                  type="email"
-                  placeholder="m@example.com"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                />
-              </div>
-              <div className="grid gap-2">
-                <div className="flex items-center">
-                  <Label htmlFor="password">Password</Label>
-                  <Link
-                    href="/auth/forgot-password"
-                    className="ml-auto inline-block text-sm underline-offset-4 hover:underline"
-                  >
-                    Forgot your password?
-                  </Link>
-                </div>
-                <Input
-                  id="password"
-                  type="password"
-                  required
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                />
-              </div>
-              {error && <p className="text-sm text-red-500">{error}</p>}
-              <Button type="submit" className="w-full" disabled={isLoading}>
-                {isLoading ? "Logging in..." : "Login"}
-              </Button>
-            </div>
-            <div className="mt-4 text-center text-sm">
-              Don&apos;t have an account?{" "}
-              <Link
-                href="/auth/sign-up"
-                className="underline underline-offset-4"
-              >
-                Sign up
+    <div className={cn("auth-form", className)} {...props}>
+      <h1 className="auth-heading">Sign In</h1>
+      <p className="auth-intro">Welcome back. Your next step starts here.</p>
+      <form onSubmit={handleLogin} aria-busy={isLoading}>
+        <div className="auth-fields">
+          <div className="auth-field">
+            <label className="auth-label" htmlFor="login-email">
+              Email
+            </label>
+            <input
+              className="auth-input"
+              id="login-email"
+              name="email"
+              type="email"
+              autoComplete="email"
+              autoCapitalize="none"
+              spellCheck={false}
+              placeholder="you@example.com"
+              required
+              value={email}
+              aria-describedby={errorId}
+              onChange={(e) => setEmail(e.target.value)}
+            />
+          </div>
+          <PasswordField
+            id="login-password"
+            label="Password"
+            name="password"
+            autoComplete="current-password"
+            value={password}
+            descriptionId={errorId}
+            onChange={(e) => setPassword(e.target.value)}
+            labelAction={
+              <Link href="/auth/forgot-password" className="auth-link">
+                Forgot password?
               </Link>
-            </div>
-          </form>
-        </CardContent>
-      </Card>
+            }
+          />
+          {error && (
+            <p id="login-error" className="auth-error" role="alert">
+              {error}
+            </p>
+          )}
+          <button type="submit" className="auth-primary" disabled={isLoading}>
+            {isLoading ? "Signing in…" : "Sign In"}
+          </button>
+        </div>
+        <p className="auth-switch">
+          New to ConnectPHL?{" "}
+          <Link href="/auth/sign-up" className="auth-link">
+            Create Account
+          </Link>
+        </p>
+      </form>
     </div>
   );
 }

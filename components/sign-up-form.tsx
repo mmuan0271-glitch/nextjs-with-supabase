@@ -2,16 +2,7 @@
 
 import { cn } from "@/lib/utils";
 import { createClient } from "@/lib/supabase/client";
-import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { PasswordField } from "@/components/connect/password-field";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -26,10 +17,10 @@ export function SignUpForm({
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const router = useRouter();
+  const errorId = error ? "signup-error" : undefined;
 
   const handleSignUp = async (e: React.FormEvent) => {
     e.preventDefault();
-    const supabase = createClient();
     setIsLoading(true);
     setError(null);
 
@@ -40,6 +31,15 @@ export function SignUpForm({
     }
 
     try {
+      if (
+        !process.env.NEXT_PUBLIC_SUPABASE_URL ||
+        !process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
+      ) {
+        throw new Error(
+          "Account registration is temporarily unavailable. Please try again later.",
+        );
+      }
+      const supabase = createClient();
       const { error } = await supabase.auth.signUp({
         email,
         password,
@@ -57,64 +57,67 @@ export function SignUpForm({
   };
 
   return (
-    <div className={cn("flex flex-col gap-6", className)} {...props}>
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-2xl">Sign up</CardTitle>
-          <CardDescription>Create a new account</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <form onSubmit={handleSignUp}>
-            <div className="flex flex-col gap-6">
-              <div className="grid gap-2">
-                <Label htmlFor="email">Email</Label>
-                <Input
-                  id="email"
-                  type="email"
-                  placeholder="m@example.com"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                />
-              </div>
-              <div className="grid gap-2">
-                <div className="flex items-center">
-                  <Label htmlFor="password">Password</Label>
-                </div>
-                <Input
-                  id="password"
-                  type="password"
-                  required
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                />
-              </div>
-              <div className="grid gap-2">
-                <div className="flex items-center">
-                  <Label htmlFor="repeat-password">Repeat Password</Label>
-                </div>
-                <Input
-                  id="repeat-password"
-                  type="password"
-                  required
-                  value={repeatPassword}
-                  onChange={(e) => setRepeatPassword(e.target.value)}
-                />
-              </div>
-              {error && <p className="text-sm text-red-500">{error}</p>}
-              <Button type="submit" className="w-full" disabled={isLoading}>
-                {isLoading ? "Creating an account..." : "Sign up"}
-              </Button>
-            </div>
-            <div className="mt-4 text-center text-sm">
-              Already have an account?{" "}
-              <Link href="/auth/login" className="underline underline-offset-4">
-                Login
-              </Link>
-            </div>
-          </form>
-        </CardContent>
-      </Card>
+    <div className={cn("auth-form", className)} {...props}>
+      <h1 className="auth-heading">Create Account</h1>
+      <p className="auth-intro">
+        Join ConnectPHL and discover what’s possible.
+      </p>
+      <form onSubmit={handleSignUp} aria-busy={isLoading}>
+        <div className="auth-fields">
+          <div className="auth-field">
+            <label className="auth-label" htmlFor="signup-email">
+              Email
+            </label>
+            <input
+              className="auth-input"
+              id="signup-email"
+              name="email"
+              type="email"
+              autoComplete="email"
+              autoCapitalize="none"
+              spellCheck={false}
+              placeholder="you@example.com"
+              required
+              value={email}
+              aria-describedby={errorId}
+              onChange={(e) => setEmail(e.target.value)}
+            />
+          </div>
+          <PasswordField
+            id="signup-password"
+            label="Password"
+            name="password"
+            autoComplete="new-password"
+            value={password}
+            descriptionId={errorId}
+            onChange={(e) => setPassword(e.target.value)}
+          />
+          <PasswordField
+            id="signup-confirm-password"
+            label="Confirm Password"
+            name="confirm-password"
+            autoComplete="new-password"
+            value={repeatPassword}
+            descriptionId={errorId}
+            invalid={error === "Passwords do not match"}
+            onChange={(e) => setRepeatPassword(e.target.value)}
+          />
+          {error && (
+            <p id="signup-error" className="auth-error" role="alert">
+              {error}
+            </p>
+          )}
+          <button type="submit" className="auth-primary" disabled={isLoading}>
+            {isLoading ? "Creating account…" : "Create Account"}
+          </button>
+        </div>
+        <p className="auth-switch">
+          Already have an account?{" "}
+          <Link href="/auth/login" className="auth-link">
+            Sign In
+          </Link>
+        </p>
+      </form>
     </div>
   );
 }

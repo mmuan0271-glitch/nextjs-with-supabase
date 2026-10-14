@@ -1,0 +1,74 @@
+import Image from "next/image";
+import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
+
+export function BrandLogo({ className = "" }: { className?: string }) {
+  return (
+    <Image
+      src="/connectphl/logo.png"
+      alt="ConnectPHL"
+      width={2075}
+      height={758}
+      className={`entry-logo ${className}`}
+      sizes="(max-width: 480px) 94vw, 380px"
+      priority
+    />
+  );
+}
+
+export function LearningIllustration({
+  className = "",
+}: {
+  className?: string;
+}) {
+  return (
+    <Image
+      src="/connectphl/learning-illustration.png"
+      alt=""
+      width={1536}
+      height={1024}
+      className={`entry-illustration ${className}`}
+      sizes="(max-width: 480px) 86vw, 350px"
+      priority
+    />
+  );
+}
+
+export function AuthFrame({ children }: { children: React.ReactNode }) {
+  return (
+    <section className="entry-account">
+      <div className="account-art">
+        <Link href="/" className="entry-logo-link" aria-label="ConnectPHL home">
+          <BrandLogo />
+        </Link>
+        <LearningIllustration />
+        <p className="account-art-caption">Your city. Your possibilities.</p>
+      </div>
+      <div className="account-content">
+        <Link href="/" className="auth-back">
+          <ArrowLeft size={18} aria-hidden="true" /> Back to home
+        </Link>
+        {children}
+      </div>
+    </section>
+  );
+}
+
+export function EntryScreen({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="entry-shell">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:z-50 focus:rounded-xl focus:bg-white focus:px-4 focus:py-3"
+      >
+        Skip to content
+      </a>
+      <main id="main-content" className="entry-main">
+        {children}
+      </main>
+      <footer className="entry-footer">
+        <span>Tech Nova · ConnectPHL</span>
+      </footer>
+    </div>
+  );
+}
