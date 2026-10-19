@@ -310,6 +310,26 @@
   font-size: 15px;
   line-height: 1.6;
 }
+.auth-guest {
+  margin-top: 14px;
+  text-align: center;
+}
+.auth-guest-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  color: #022f40;
+  font-size: 15px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.auth-guest-link:hover {
+  background: #d3dae6;
+}
 .auth-error {
   margin-top: 18px;
   border-radius: 12px;

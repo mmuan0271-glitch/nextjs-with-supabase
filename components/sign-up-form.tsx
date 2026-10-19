@@ -44,7 +44,7 @@ export function SignUpForm({
         email,
         password,
         options: {
-          emailRedirectTo: `${window.location.origin}/protected`,
+          emailRedirectTo: `${window.location.origin}/home`,
         },
       });
       if (error) throw error;
@@ -115,6 +115,11 @@ export function SignUpForm({
           Already have an account?{" "}
           <Link href="/auth/login" className="auth-link">
             Sign In
+          </Link>
+        </p>
+        <p className="auth-guest">
+          <Link href="/home" className="auth-guest-link">
+            Continue as guest
           </Link>
         </p>
       </form>

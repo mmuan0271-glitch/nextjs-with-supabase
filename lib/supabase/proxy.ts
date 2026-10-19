@@ -7,6 +7,14 @@ export async function updateSession(request: NextRequest) {
     request,
   });
 
+  // The entry point and category home are available without an auth refresh.
+  if (
+    request.nextUrl.pathname === "/" ||
+    request.nextUrl.pathname === "/home"
+  ) {
+    return supabaseResponse;
+  }
+
   // If the env vars are not set, skip proxy check. You can remove this
   // once you setup the project.
   if (!hasEnvVars) {
@@ -48,7 +56,6 @@ export async function updateSession(request: NextRequest) {
   const user = data?.claims;
 
   if (
-    request.nextUrl.pathname !== "/" &&
     !user &&
     !request.nextUrl.pathname.startsWith("/login") &&
     !request.nextUrl.pathname.startsWith("/auth")

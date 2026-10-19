@@ -38,7 +38,8 @@ export function LoginForm({
         password,
       });
       if (error) throw error;
-      router.push("/protected");
+      router.push("/home");
+      router.refresh();
     } catch (error: unknown) {
       setError(error instanceof Error ? error.message : "An error occurred");
     } finally {
@@ -98,6 +99,11 @@ export function LoginForm({
           New to ConnectPHL?{" "}
           <Link href="/auth/sign-up" className="auth-link">
             Create Account
+          </Link>
+        </p>
+        <p className="auth-guest">
+          <Link href="/home" className="auth-guest-link">
+            Continue as guest
           </Link>
         </p>
       </form>

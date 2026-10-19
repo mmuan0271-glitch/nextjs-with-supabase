@@ -34,36 +34,50 @@ export function LearningIllustration({
   );
 }
 
-export function AuthFrame({ children }: { children: React.ReactNode }) {
+export function AuthFrame({
+  children,
+  showBackLink = true,
+}: {
+  children: React.ReactNode;
+  showBackLink?: boolean;
+}) {
   return (
     <section className="entry-account">
       <div className="account-art">
-        <Link href="/" className="entry-logo-link" aria-label="ConnectPHL home">
+        <Link href="/" className="entry-logo-link" aria-label="ConnectPHL welcome">
           <BrandLogo />
         </Link>
         <LearningIllustration />
         <p className="account-art-caption">Your city. Your possibilities.</p>
       </div>
       <div className="account-content">
-        <Link href="/" className="auth-back">
-          <ArrowLeft size={18} aria-hidden="true" /> Back to home
-        </Link>
+        {showBackLink && (
+          <Link href="/auth/login" className="auth-back">
+            <ArrowLeft size={18} aria-hidden="true" /> Back to sign in
+          </Link>
+        )}
         {children}
       </div>
     </section>
   );
 }
 
-export function EntryScreen({ children }: { children: React.ReactNode }) {
+export function EntryScreen({
+  children,
+  contentId = "main-content",
+}: {
+  children: React.ReactNode;
+  contentId?: string;
+}) {
   return (
     <div className="entry-shell">
       <a
-        href="#main-content"
+        href={`#${contentId}`}
         className="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:z-50 focus:rounded-xl focus:bg-white focus:px-4 focus:py-3"
       >
         Skip to content
       </a>
-      <main id="main-content" className="entry-main">
+      <main id={contentId} className="entry-main" tabIndex={-1}>
         {children}
       </main>
       <footer className="entry-footer">
