@@ -1,47 +1,71 @@
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import type { Metadata } from "next";
+import { ArrowRight, MailCheck } from "lucide-react";
 import Link from "next/link";
+import styles from "./page.module.css";
+
+export const metadata: Metadata = {
+  title: "Check your email · ConnectPHL",
+};
 
 export default function Page() {
   return (
-    <div className="flex min-h-svh w-full items-center justify-center p-6 md:p-10">
-      <div className="w-full max-w-sm">
-        <div className="flex flex-col gap-6">
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-2xl">
-                Check your email
-              </CardTitle>
-              <CardDescription>Confirm your ConnectPHL account</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <p className="text-sm text-muted-foreground">
-                If this email address is eligible for a new account, you&apos;ll
-                receive a confirmation link. Open it in the same browser you used
-                to sign up. If you already have an account, sign in instead.
-              </p>
-              <div className="mt-4 flex flex-wrap gap-4 text-sm">
-                <Link href="/auth/login" className="underline underline-offset-4">
-                  Sign in
-                </Link>
-                <Link
-                  href="/auth/forgot-password"
-                  className="underline underline-offset-4"
-                >
-                  Reset password
-                </Link>
-                <Link href="/home" className="underline underline-offset-4">
-                  Continue as guest
-                </Link>
+    <div className={styles.page}>
+      <div className={styles.container}>
+        <main className={styles.card} aria-labelledby="confirmation-heading">
+          <Link
+            href="/auth/login"
+            className={styles.brand}
+            aria-label="ConnectPHL sign in"
+          >
+            Connect<span>PHL</span>
+          </Link>
+
+          <div className={styles.content}>
+            <div className={styles.intro}>
+              <div className={styles.mailIcon}>
+                <MailCheck size={32} strokeWidth={1.6} aria-hidden="true" />
               </div>
-            </CardContent>
-          </Card>
-        </div>
+              <h1 id="confirmation-heading">Check your email</h1>
+              <p>You’re one step closer to your next opportunity.</p>
+            </div>
+
+            <div className={styles.instructions}>
+              <h2>Confirm your ConnectPHL account</h2>
+              <p>
+                If your email is eligible for a new account, you’ll receive a
+                confirmation link.
+              </p>
+              <p>
+                Open the link in the <strong>same browser</strong> you used to
+                sign up to finish setting up your account.
+              </p>
+
+              <aside className={styles.help} aria-labelledby="email-help-heading">
+                <h3 id="email-help-heading">Can’t find the email?</h3>
+                <p>Check your spam or junk folder.</p>
+                <p>
+                  Already have an account? Sign in below or{" "}
+                  <Link href="/auth/forgot-password">reset your password</Link>.
+                </p>
+              </aside>
+            </div>
+          </div>
+
+          <nav className={styles.actions} aria-label="Next steps">
+            <Link href="/auth/login" className={styles.primaryAction}>
+              Back to sign in
+              <ArrowRight size={18} aria-hidden="true" />
+            </Link>
+            <Link href="/home" className={styles.guestAction}>
+              Continue as guest
+            </Link>
+          </nav>
+        </main>
+
+        <footer className={styles.footer}>
+          <span>Tech Nova · ConnectPHL</span>
+          <span>Your city. Your possibilities.</span>
+        </footer>
       </div>
     </div>
   );
