@@ -21,6 +21,7 @@ export function SignUpForm({
 
   const handleSignUp = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isLoading) return;
     setIsLoading(true);
     setError(null);
 
@@ -30,25 +31,28 @@ export function SignUpForm({
       return;
     }
 
+    if (password.length < 6) {
+      setError("Use a password with at least 6 characters.");
+      setIsLoading(false);
+      return;
+    }
+
     try {
-      if (
-        !process.env.NEXT_PUBLIC_SUPABASE_URL ||
-        !process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
-      ) {
-        throw new Error(
-          "Account registration is temporarily unavailable. Please try again later.",
-        );
-      }
       const supabase = createClient();
-      const { error } = await supabase.auth.signUp({
-        email,
+      const { data, error } = await supabase.auth.signUp({
+        email: email.trim(),
         password,
         options: {
-          emailRedirectTo: `${window.location.origin}/home`,
+          emailRedirectTo: `${window.location.origin}/auth/callback?next=/home`,
         },
       });
       if (error) throw error;
-      router.push("/auth/sign-up-success");
+      if (data.session) {
+        router.push("/home");
+        router.refresh();
+      } else {
+        router.push("/auth/sign-up-success");
+      }
     } catch (error: unknown) {
       setError(error instanceof Error ? error.message : "An error occurred");
     } finally {
@@ -90,6 +94,7 @@ export function SignUpForm({
             autoComplete="new-password"
             value={password}
             descriptionId={errorId}
+            invalid={error === "Use a password with at least 6 characters."}
             onChange={(e) => setPassword(e.target.value)}
           />
           <PasswordField

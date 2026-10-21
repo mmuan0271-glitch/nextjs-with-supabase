@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { BrandLogo, LearningIllustration } from "./entry-layout";
 import styles from "./home-screen.module.css";
+import { AccountControls } from "./account-controls";
 
 const categories = [
   {
@@ -87,6 +88,8 @@ export function HomeScreen() {
             </ol>
           </nav>
         </header>
+
+        <AccountControls />
 
         <main id="home-content" tabIndex={-1}>
           <section className={styles.hero} aria-labelledby="welcome-heading">

@@ -504,3 +504,71 @@
     transition: none;
   }
 }
+
+.accountControls {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding-top: 18px;
+  font-size: 14px;
+}
+
+.accountStatus {
+  color: #425661;
+}
+
+.accountLink,
+.accountButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 10px 16px;
+  border-radius: 12px;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.accountLink {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.accountButton {
+  border: 1px solid #022f40;
+  background: #022f40;
+  color: #fff;
+  cursor: pointer;
+}
+
+.accountButton:hover {
+  background: #164657;
+}
+
+.accountButton:focus-visible {
+  outline: 3px solid #022f40;
+  outline-offset: 5px;
+}
+
+@media (max-width: 700px) {
+  .accountControls {
+    justify-content: center;
+    gap: 8px;
+  }
+}
+
+.accountError {
+  flex-basis: 100%;
+  overflow-wrap: anywhere;
+  color: #9b2538;
+  text-align: right;
+}
+
+@media (max-width: 700px) {
+  .accountError {
+    text-align: center;
+  }
+}

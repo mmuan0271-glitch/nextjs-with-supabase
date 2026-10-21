@@ -3,15 +3,58 @@
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import { useRouter } from "next/navigation";
+import { useState } from "react";
 
-export function LogoutButton() {
+export function LogoutButton({
+  className,
+  label = "Sign out",
+  onError,
+}: {
+  className?: string;
+  label?: string;
+  onError?: (message: string) => void;
+}) {
   const router = useRouter();
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const logout = async () => {
-    const supabase = createClient();
-    await supabase.auth.signOut();
-    router.push("/auth/login");
+    if (isLoading) return;
+    setIsLoading(true);
+    setError(null);
+    try {
+      const supabase = createClient();
+      const { error } = await supabase.auth.signOut({ scope: "local" });
+      if (error) throw error;
+      router.push("/auth/login");
+      router.refresh();
+    } catch (error: unknown) {
+      const message =
+        error instanceof Error
+          ? error.message
+          : "Unable to sign out. Please try again.";
+      setError(message);
+      onError?.(message);
+    } finally {
+      setIsLoading(false);
+    }
   };
 
-  return <Button onClick={logout}>Logout</Button>;
+  return (
+    <div className="flex flex-col gap-2">
+      <Button
+        type="button"
+        onClick={logout}
+        disabled={isLoading}
+        className={className}
+      >
+        {isLoading ? "Signing out…" : label}
+      </Button>
+      {error && !onError && (
+        <p className="text-sm text-red-500" role="alert">
+          {error}
+        </p>
+      )}
+    </div>
+  );
 }

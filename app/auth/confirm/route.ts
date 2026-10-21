@@ -1,30 +1,45 @@
+import { getAuthErrorPath, getSafeRedirectPath } from "@/lib/auth/redirect";
 import { createClient } from "@/lib/supabase/server";
 import { type EmailOtpType } from "@supabase/supabase-js";
-import { redirect } from "next/navigation";
-import { type NextRequest } from "next/server";
+import { NextResponse, type NextRequest } from "next/server";
+
+const emailOtpTypes: ReadonlySet<string> = new Set([
+  "signup",
+  "invite",
+  "magiclink",
+  "recovery",
+  "email_change",
+  "email",
+]);
 
 export async function GET(request: NextRequest) {
-  const { searchParams } = new URL(request.url);
-  const token_hash = searchParams.get("token_hash");
-  const type = searchParams.get("type") as EmailOtpType | null;
-  const next = searchParams.get("next") ?? "/home";
+  const url = new URL(request.url);
+  const tokenHash = url.searchParams.get("token_hash");
+  const type = url.searchParams.get("type");
+  const next = getSafeRedirectPath(
+    url.searchParams.get("next"),
+    type === "recovery" ? "/auth/update-password" : "/home",
+  );
+  let destination = getAuthErrorPath(
+    "This confirmation link is missing or has expired. Please request a new link.",
+  );
 
-  if (token_hash && type) {
-    const supabase = await createClient();
-
-    const { error } = await supabase.auth.verifyOtp({
-      type,
-      token_hash,
-    });
-    if (!error) {
-      // Redirect to the requested destination or the category home screen.
-      redirect(next);
-    } else {
-      // redirect the user to an error page with some instructions
-      redirect(`/auth/error?error=${error?.message}`);
+  if (tokenHash && type && emailOtpTypes.has(type)) {
+    try {
+      const supabase = await createClient();
+      const { error } = await supabase.auth.verifyOtp({
+        type: type as EmailOtpType,
+        token_hash: tokenHash,
+      });
+      if (!error) destination = next;
+    } catch {
+      destination = getAuthErrorPath(
+        "We could not confirm this link. Please try again or request a new link.",
+      );
     }
   }
 
-  // redirect the user to an error page with some instructions
-  redirect(`/auth/error?error=No token hash or type`);
+  const response = NextResponse.redirect(new URL(destination, url.origin));
+  response.headers.set("Cache-Control", "no-store");
+  return response;
 }

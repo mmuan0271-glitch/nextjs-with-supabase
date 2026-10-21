@@ -20,24 +20,20 @@ export function LoginForm({
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isLoading) return;
     setIsLoading(true);
     setError(null);
 
     try {
-      if (
-        !process.env.NEXT_PUBLIC_SUPABASE_URL ||
-        !process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
-      ) {
-        throw new Error(
-          "Sign-in is temporarily unavailable. Please try again later.",
-        );
-      }
       const supabase = createClient();
-      const { error } = await supabase.auth.signInWithPassword({
-        email,
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email: email.trim(),
         password,
       });
       if (error) throw error;
+      if (!data.session) {
+        throw new Error("Sign-in could not be completed. Please try again.");
+      }
       router.push("/home");
       router.refresh();
     } catch (error: unknown) {

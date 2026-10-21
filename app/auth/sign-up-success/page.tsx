@@ -5,6 +5,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import Link from "next/link";
 
 export default function Page() {
   return (
@@ -14,15 +15,30 @@ export default function Page() {
           <Card>
             <CardHeader>
               <CardTitle className="text-2xl">
-                Thank you for signing up!
+                Check your email
               </CardTitle>
-              <CardDescription>Check your email to confirm</CardDescription>
+              <CardDescription>Confirm your ConnectPHL account</CardDescription>
             </CardHeader>
             <CardContent>
               <p className="text-sm text-muted-foreground">
-                You&apos;ve successfully signed up. Please check your email to
-                confirm your account before signing in.
+                If this email address is eligible for a new account, you&apos;ll
+                receive a confirmation link. Open it in the same browser you used
+                to sign up. If you already have an account, sign in instead.
               </p>
+              <div className="mt-4 flex flex-wrap gap-4 text-sm">
+                <Link href="/auth/login" className="underline underline-offset-4">
+                  Sign in
+                </Link>
+                <Link
+                  href="/auth/forgot-password"
+                  className="underline underline-offset-4"
+                >
+                  Reset password
+                </Link>
+                <Link href="/home" className="underline underline-offset-4">
+                  Continue as guest
+                </Link>
+              </div>
             </CardContent>
           </Card>
         </div>
