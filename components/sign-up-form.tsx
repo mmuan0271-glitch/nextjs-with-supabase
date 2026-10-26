@@ -9,8 +9,11 @@ import { useState } from "react";
 
 export function SignUpForm({
   className,
+  onSignIn,
   ...props
-}: React.ComponentPropsWithoutRef<"div">) {
+}: React.ComponentPropsWithoutRef<"div"> & {
+  onSignIn?: React.MouseEventHandler<HTMLAnchorElement>;
+}) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [repeatPassword, setRepeatPassword] = useState("");
@@ -43,12 +46,12 @@ export function SignUpForm({
         email: email.trim(),
         password,
         options: {
-          emailRedirectTo: `${window.location.origin}/auth/callback?next=/home`,
+          emailRedirectTo: `${window.location.origin}/auth/callback?next=/auth/onboarding`,
         },
       });
       if (error) throw error;
       if (data.session) {
-        router.push("/home");
+        router.push("/auth/onboarding");
         router.refresh();
       } else {
         router.push("/auth/sign-up-success");
@@ -62,11 +65,13 @@ export function SignUpForm({
 
   return (
     <div className={cn("auth-form", className)} {...props}>
-      <h1 className="auth-heading">Create Account</h1>
+      <h1 id="signup-heading" className="auth-heading" tabIndex={-1}>
+        Create Account
+      </h1>
       <p className="auth-intro">
         Join ConnectPHL and discover what’s possible.
       </p>
-      <form onSubmit={handleSignUp} aria-busy={isLoading}>
+      <form onSubmit={handleSignUp} method="post" aria-busy={isLoading}>
         <div className="auth-fields">
           <div className="auth-field">
             <label className="auth-label" htmlFor="signup-email">
@@ -118,7 +123,11 @@ export function SignUpForm({
         </div>
         <p className="auth-switch">
           Already have an account?{" "}
-          <Link href="/auth/login" className="auth-link">
+          <Link
+            href="/auth/login"
+            className="auth-link"
+            onClick={onSignIn}
+          >
             Sign In
           </Link>
         </p>

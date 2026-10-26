@@ -9,8 +9,11 @@ import { useState } from "react";
 
 export function LoginForm({
   className,
+  onCreateAccount,
   ...props
-}: React.ComponentPropsWithoutRef<"div">) {
+}: React.ComponentPropsWithoutRef<"div"> & {
+  onCreateAccount?: React.MouseEventHandler<HTMLAnchorElement>;
+}) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -45,9 +48,11 @@ export function LoginForm({
 
   return (
     <div className={cn("auth-form", className)} {...props}>
-      <h1 className="auth-heading">Sign In</h1>
+      <h1 id="login-heading" className="auth-heading" tabIndex={-1}>
+        Sign In
+      </h1>
       <p className="auth-intro">Welcome back. Your next step starts here.</p>
-      <form onSubmit={handleLogin} aria-busy={isLoading}>
+      <form onSubmit={handleLogin} method="post" aria-busy={isLoading}>
         <div className="auth-fields">
           <div className="auth-field">
             <label className="auth-label" htmlFor="login-email">
@@ -93,7 +98,11 @@ export function LoginForm({
         </div>
         <p className="auth-switch">
           New to ConnectPHL?{" "}
-          <Link href="/auth/sign-up" className="auth-link">
+          <Link
+            href="/auth/sign-up"
+            className="auth-link"
+            onClick={onCreateAccount}
+          >
             Create Account
           </Link>
         </p>

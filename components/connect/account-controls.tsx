@@ -55,10 +55,15 @@ export function AccountControls() {
         {status === "unavailable" && "Sign-in status unavailable"}
       </span>
       {status === "signed-in" ? (
-        <LogoutButton
-          className={styles.accountButton}
-          onError={setAccountError}
-        />
+        <>
+          <Link href="/auth/onboarding" className={styles.accountLink}>
+            My profile
+          </Link>
+          <LogoutButton
+            className={styles.accountButton}
+            onError={setAccountError}
+          />
+        </>
       ) : (
         <>
           <Link href="/auth/login" className={styles.accountLink}>Sign in</Link>

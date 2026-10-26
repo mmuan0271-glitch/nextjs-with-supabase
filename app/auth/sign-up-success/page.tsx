@@ -37,7 +37,8 @@ export default function Page() {
               </p>
               <p>
                 Open the link in the <strong>same browser</strong> you used to
-                sign up to finish setting up your account.
+                sign up. After confirming your email, you can set up your
+                student profile.
               </p>
 
               <aside className={styles.help} aria-labelledby="email-help-heading">
