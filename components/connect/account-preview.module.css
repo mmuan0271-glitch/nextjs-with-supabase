@@ -1,0 +1,44 @@
+.preview { color: #022f40; background: #f5f5f5; }
+.banner {
+  display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap;
+  gap: 8px 24px; padding: 12px 24px; background: #e4e9ef; color: #263f50;
+  font-size: 13px; line-height: 1.5; border-bottom: 1px solid #c3cdd8;
+}
+.bannerCopy { display: flex; align-items: center; gap: 9px; }
+.bannerCopy svg { flex-shrink: 0; }
+.banner button, .visitor button { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
+.modeSwitch { display: grid; grid-template-columns: 1fr 1fr; padding: 4px; gap: 4px; margin-bottom: 24px; border: 1px solid #b6becb; border-radius: 16px; background: #ffffff66; }
+.modeSwitch button { min-height: 44px; border-radius: 12px; font-size: 14px; font-weight: 700; color: #022f40; }
+.modeSwitch button[aria-pressed="true"] { background: #d3dae6; box-shadow: 0 1px 3px #022f4014; }
+.modeSwitch button:hover { background: #dfe3ea; }
+.sampleNote { margin-top: 22px; color: #425661; font-size: 12px; line-height: 1.6; }
+.fields { display: grid; gap: 18px; margin-top: 16px; }
+.passwordLabel { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.passwordLabel button { min-height: 32px; color: #022f40; font-size: 12px; text-decoration: underline; text-underline-offset: 3px; }
+.passwordWrap { position: relative; }
+.passwordWrap input { padding-right: 68px !important; }
+.passwordWrap button { position: absolute; right: 4px; top: 5px; min-height: 44px; padding: 0 12px; font-size: 12px; font-weight: 700; border-radius: 12px; }
+.passwordWrap button:hover { background: #d3dae6; }
+.submit { gap: 12px; font-size: 19px; background: #485b73; }
+.submit:hover { background: #35465c; }
+.divider { display: flex; align-items: center; gap: 12px; margin: 22px 0 10px; font-size: 12px; color: #425661; }
+.divider::before, .divider::after { content: ""; height: 1px; flex: 1; background: #adb6b6; }
+.guest { display: block; width: 100%; min-height: 48px; border: 1px solid #8f9ca9; border-radius: 999px; font-size: 15px; font-weight: 700; color: #022f40; }
+.guest:hover { background: #d3dae6; }
+.freeNote { margin-top: 12px; text-align: center; font-size: 12px; color: #425661; }
+.eyebrow { margin-bottom: 14px; font-size: 12px; text-transform: uppercase; letter-spacing: .08em; font-weight: 700; }
+.textButton { display: block; min-height: 44px; margin: 12px auto 0; text-decoration: underline; }
+.visitor { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px 24px; margin-block: 16px; font-size: 14px; color: #022f40; }
+.badge { display: inline-block; margin-left: 8px; padding: 3px 9px; background: #d3dae6; border-radius: 20px; font-size: 12px; }
+.preview button:focus-visible { outline: 3px solid #022f40; outline-offset: 4px; }
+.approvalSteps { display: grid; gap: 18px; margin-top: 28px; padding: 18px; border: 1px solid #a3aebb; border-radius: 16px; background: #ffffff66; font-size: 14px; line-height: 1.6; }
+.approvalSteps li { display: flex; align-items: center; gap: 10px; }
+.approvalSteps li > span:first-child { flex-shrink: 0; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: #d3dae6; font-weight: 700; }
+.approvedExample { margin-top: 28px; padding-top: 20px; border-top: 1px dashed #929db0; font-size: 13px; line-height: 1.6; }
+.approvedExample p { margin-top: 6px; color: #425661; }
+.approvedExample button { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin-top: 8px; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
+@media (max-width: 480px) {
+  .banner { padding: 10px 16px; font-size: 12px; }
+  .submit { font-size: 17px; }
+  .visitor { justify-content: flex-start; }
+}

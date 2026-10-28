@@ -61,7 +61,15 @@ const categories = [
   },
 ];
 
-export function HomeScreen() {
+export function HomeScreen({
+  homeHref = "/home",
+  entryHref = "/auth/login",
+  accountControls,
+}: {
+  homeHref?: string;
+  entryHref?: string;
+  accountControls?: React.ReactNode;
+} = {}) {
   return (
     <div className={styles.page}>
       <a className={styles.skipLink} href="#home-content">
@@ -69,13 +77,13 @@ export function HomeScreen() {
       </a>
       <div className={styles.frame}>
         <header className={styles.header}>
-          <Link href="/home" className={styles.brand} aria-label="ConnectPHL home">
+          <Link href={homeHref} className={styles.brand} aria-label="ConnectPHL home">
             <BrandLogo />
           </Link>
           <nav aria-label="Getting started">
             <ol className={styles.progress}>
               <li>
-                <Link href="/auth/login" className={styles.previousStep}>
+                <Link href={entryHref} className={styles.previousStep}>
                   <span className={styles.stepNumber}>1</span>
                   Get started
                 </Link>
@@ -89,13 +97,13 @@ export function HomeScreen() {
           </nav>
         </header>
 
-        <AccountControls />
+        {accountControls === undefined ? <AccountControls /> : accountControls}
 
         <main id="home-content" tabIndex={-1}>
           <section className={styles.hero} aria-labelledby="welcome-heading">
             <div className={styles.heroCopy}>
               <p className={styles.eyebrow}>Welcome to ConnectPHL</p>
-              <h1 id="welcome-heading" className={styles.heading}>
+              <h1 id="welcome-heading" className={styles.heading} tabIndex={-1}>
                 Choose a category.
               </h1>
               <p className={styles.introduction}>

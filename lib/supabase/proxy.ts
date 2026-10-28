@@ -5,6 +5,9 @@ import { getSupabaseConfig } from "./config";
 export async function updateSession(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request });
   const path = request.nextUrl.pathname;
+  // This review-only screen uses sample accounts. Even an existing Auth cookie
+  // must not trigger a Supabase refresh or read while trying the isolated demo.
+  if (path === "/preview/student-teacher") return supabaseResponse;
   const isPublicRoute =
     path === "/" ||
     path === "/home" ||
