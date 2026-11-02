@@ -5,6 +5,8 @@ import { getSupabaseConfig } from "./config";
 export async function updateSession(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request });
   const path = request.nextUrl.pathname;
+  // Isolated review demo: do not refresh or inspect any real account session.
+  if (path === "/preview/smart-profile") return supabaseResponse;
   const isPublicRoute =
     path === "/" ||
     path === "/home" ||

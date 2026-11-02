@@ -1,0 +1,101 @@
+.page { min-height: 100svh; background: #eeebd3; color: #022f40; color-scheme: light; font-family: var(--font-roboto), Arial, sans-serif; }
+.banner { display: flex; justify-content: center; align-items: center; gap: 9px; padding: 11px 20px; background: #dfe6ee; border-bottom: 1px solid #b8c3ce; font-size: 12px; line-height: 1.6; }
+.banner svg { flex-shrink: 0; }
+.frame { max-width: 1100px; margin: auto; padding: 0 28px; }
+.header { display: flex; justify-content: space-between; align-items: center; gap: 20px; min-height: 105px; border-bottom: 1px solid #022f4026; }
+.brand { width: 235px; max-width: 60%; }
+.restart { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-size: 13px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
+.progress { margin-top: 25px; }
+.progress ol { display: flex; flex-wrap: wrap; gap: 12px 28px; list-style: none; }
+.progress li { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; color: #425661; }
+.progress li > span { display: grid; place-items: center; width: 26px; height: 26px; border: 1px solid #a1afbb; border-radius: 50%; }
+.progress li[aria-current] { color: #022f40; }
+.progress li[aria-current] > span { background: #345970; color: white; border-color: #345970; }
+.intro { padding-block: 30px; }
+.eyebrow { font-size: 12px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: #425661; }
+.intro h1 { margin-top: 12px; font-family: var(--font-righteous), sans-serif; font-size: clamp(31px, 4vw, 44px); font-weight: 400; letter-spacing: -.6px; line-height: 1.2; }
+.intro > p:last-child { max-width: 660px; margin-top: 15px; color: #425661; font-size: 16px; line-height: 1.7; }
+.layout { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 28px; align-items: start; }
+.card { padding: 28px; background: #f9f9f2; border: 1px solid #a7b4be; border-radius: 24px; min-width: 0; }
+.card h2 { font-family: var(--font-righteous), sans-serif; font-size: 23px; font-weight: 400; line-height: 1.35; }
+.cardHeading { display: flex; align-items: center; gap: 12px; }
+.cardHeading > svg { flex-shrink: 0; }
+.cardHeading p { margin-top: 5px; font-size: 12px; color: #425661; line-height: 1.6; }
+.draftNote { margin-top: 20px; padding: 14px; border-radius: 12px; background: #e7ecf2; font-size: 12px; line-height: 1.7; color: #344e60; }
+.agreement { max-height: 305px; overflow-y: auto; overscroll-behavior: contain; margin-top: 20px; padding: 20px; border: 1px solid #b4bec8; border-radius: 14px; background: #fff; }
+.agreement section + section { margin-top: 22px; }
+.agreement h3 { font-size: 14px; font-weight: 700; line-height: 1.6; }
+.agreement p { margin-top: 7px; color: #425661; font-size: 13px; line-height: 1.8; }
+.fieldset { min-width: 0; border: 0; margin: 0; padding: 0; }
+.acceptance { display: flex; align-items: start; gap: 11px; min-height: 44px; margin-top: 22px; font-size: 13px; line-height: 1.7; cursor: pointer; }
+.acceptance input { flex-shrink: 0; width: 20px; height: 20px; margin-top: 2px; accent-color: #345970; }
+.help { margin-top: 8px; color: #425661; font-size: 12px; line-height: 1.6; }
+.primary { display: flex; justify-content: center; align-items: center; gap: 12px; width: 100%; min-height: 52px; margin-top: 24px; padding: 12px 18px; background: #345970; color: white; border-radius: 999px; font-size: 15px; font-weight: 600; line-height: 1.5; }
+.primary:hover { background: #21465c; }
+.guest { display: block; min-height: 44px; margin: 12px auto 0; padding: 10px 14px; color: #022f40; font-size: 13px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
+.side { padding: 20px 16px; }
+.side h2 { font-family: var(--font-righteous), sans-serif; font-size: 28px; font-weight: 400; line-height: 1.35; }
+.side ul { display: grid; gap: 23px; list-style: none; margin-top: 28px; }
+.side li { display: flex; gap: 12px; align-items: start; }
+.side li svg { flex-shrink: 0; margin-top: 3px; }
+.side li span { color: #425661; font-size: 13px; line-height: 1.7; }
+.side strong { display: block; margin-bottom: 3px; color: #022f40; }
+.side .illustration { width: min(100%, 280px); margin: 30px auto 18px; }
+.sideNote { color: #425661; font-size: 12px; line-height: 1.7; }
+.fields { display: grid; min-width: 0; gap: 22px; border: 0; padding: 0; margin: 22px 0 0; }
+.columns { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.field { min-width: 0; }
+.field label { display: block; margin-bottom: 8px; font-size: 13px; font-weight: 700; }
+.field input, .field select { width: 100%; min-width: 0; min-height: 52px; padding: 12px 14px; border: 1px solid #8a9cae; border-radius: 12px; background: white; color: #022f40; font-size: 16px; line-height: 1.5; }
+.sample { display: inline-flex; align-items: center; min-height: 44px; margin-top: 20px; padding: 9px 14px; border: 1px solid #9aabba; border-radius: 11px; background: #e9edf3; font-size: 13px; font-weight: 600; }
+.sample:hover { background: #d3dae6; }
+.accepted { display: flex; align-items: center; gap: 8px; color: #3b5f55; font-size: 12px; line-height: 1.6; }
+.accepted svg { flex-shrink: 0; }
+.fields .primary { margin-top: 0; }
+.actions { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.actions button { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font-size: 12px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
+.error { margin-top: 16px; padding: 12px 14px; border-radius: 10px; background: #fff1ec; color: #8b2920; font-size: 13px; line-height: 1.7; }
+.resultIcon { display: grid; place-items: center; width: 60px; height: 60px; margin-bottom: 20px; border-radius: 18px; background: #e0e8ef; }
+.resultCopy { margin-top: 16px; color: #425661; font-size: 14px; line-height: 1.8; }
+.receipt { display: grid; gap: 18px; margin-top: 24px; padding: 22px; border: 1px solid #b0bdc7; border-radius: 14px; background: white; font-size: 14px; line-height: 1.6; }
+.receipt > div { display: flex; justify-content: space-between; gap: 20px; }
+.receipt dt { color: #425661; }
+.receipt dd { font-weight: 600; }
+.categories { display: grid; gap: 12px; margin-top: 24px; }
+.categories details { padding: 14px; border: 1px solid #a7b4be; border-radius: 12px; background: white; }
+.categories summary { display: flex; align-items: center; gap: 10px; min-height: 30px; cursor: pointer; font-weight: 600; font-size: 14px; }
+.categories p { margin-top: 10px; color: #425661; font-size: 13px; line-height: 1.7; }
+.footer { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px 20px; margin-top: 38px; padding: 24px 0; border-top: 1px solid #022f4026; color: #425661; font-size: 12px; line-height: 1.6; }
+.page :is(button, input, select, a, summary, [tabindex]):focus-visible { outline: 3px solid #022f40; outline-offset: 4px; }
+.agreement:focus-visible { outline-offset: -4px; }
+.page button:disabled, .page fieldset:disabled { opacity: .6; }
+.skip { position: absolute; top: 10px; left: 10px; z-index: 10; transform: translateY(-160%); padding: 12px; background: white; border-radius: 10px; }
+.skip:focus { transform: none; }
+.srOnly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (max-width: 780px) {
+  .layout { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  .side { padding: 20px; }
+  .side .illustration { display: none; }
+  .side h2 br { display: none; }
+  .side ul { gap: 18px; }
+  .intro { padding-block: 25px; }
+}
+@media (max-width: 480px) {
+  .frame { padding-inline: 16px; }
+  .header { min-height: 90px; gap: 10px; }
+  .brand { width: 210px; max-width: 62%; }
+  .restart { font-size: 11px; gap: 5px; }
+  .banner { font-size: 11px; padding-inline: 14px; }
+  .progress ol { gap: 14px; }
+  .progress li { font-size: 11px; gap: 5px; }
+  .progress li > span { width: 22px; height: 22px; }
+  .intro > p:last-child { font-size: 14px; }
+  .card { padding: 22px 18px; border-radius: 20px; }
+  .card h2 { font-size: 21px; }
+  .cardHeading { gap: 9px; }
+  .agreement { padding: 16px; max-height: 300px; }
+  .columns { gap: 14px; }
+  .receipt { padding: 16px; }
+  .receipt > div { flex-wrap: wrap; gap: 4px 14px; }
+  .side { padding: 18px 4px; }
+}
