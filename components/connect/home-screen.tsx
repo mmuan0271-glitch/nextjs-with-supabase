@@ -7,6 +7,7 @@ import {
   CircleCheck,
   MapPin,
   Palette,
+  CalendarDays,
 } from "lucide-react";
 import { BrandLogo, LearningIllustration } from "./entry-layout";
 import styles from "./home-screen.module.css";
@@ -106,6 +107,10 @@ export function HomeScreen() {
                 <CircleCheck size={19} aria-hidden="true" />
                 Explore freely. No account needed.
               </p>
+              <Link href="/planner" className={styles.plannerLink}>
+                <CalendarDays size={18} aria-hidden="true" /> Plan your free time
+                <ArrowRight size={16} aria-hidden="true" />
+              </Link>
             </div>
             <div className={styles.heroArt}>
               <LearningIllustration className={styles.illustration} />

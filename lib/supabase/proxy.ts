@@ -5,6 +5,8 @@ import { getSupabaseConfig } from "./config";
 export async function updateSession(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request });
   const path = request.nextUrl.pathname;
+  // Planning is independent of accounts and never reads or refreshes a session.
+  if (path === "/planner") return supabaseResponse;
   const isPublicRoute =
     path === "/" ||
     path === "/home" ||

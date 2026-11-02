@@ -137,6 +137,22 @@
   flex-shrink: 0;
 }
 
+.plannerLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 44px;
+  margin-top: 14px;
+  padding: 10px 15px;
+  border: 1px solid #8796a6;
+  border-radius: 12px;
+  background: #f9f9f2;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.plannerLink:hover { background: #d3dae6; }
+
 .heroArt {
   position: relative;
   width: min(100%, 360px);
