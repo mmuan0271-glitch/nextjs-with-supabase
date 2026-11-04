@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { ADLaM_Display, Geist, Righteous, Roboto } from "next/font/google";
 import { ThemeProvider } from "next-themes";
+import { MainAppDemoProvider } from "@/components/connect/main-app-demo";
 import "./globals.css";
 
 const defaultUrl = process.env.VERCEL_URL
@@ -12,6 +13,7 @@ export const metadata: Metadata = {
   title: "ConnectPHL · Your city. Your possibilities.",
   description:
     "Your next step starts here. Explore learning, opportunities, and activities with ConnectPHL.",
+  robots: { index: false, follow: false },
 };
 
 const geistSans = Geist({
@@ -53,7 +55,7 @@ export default function RootLayout({
           enableSystem
           disableTransitionOnChange
         >
-          {children}
+          <MainAppDemoProvider>{children}</MainAppDemoProvider>
         </ThemeProvider>
       </body>
     </html>

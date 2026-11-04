@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { AvailabilityPlanner } from "@/components/connect/availability-planner";
+import { MainAppDemoPlanner } from "@/components/connect/main-app-demo";
 
 export const metadata: Metadata = {
   title: "Plan your week · ConnectPHL",
@@ -7,5 +7,5 @@ export const metadata: Metadata = {
 };
 
 export default function PlannerPage() {
-  return <AvailabilityPlanner />;
+  return <MainAppDemoPlanner />;
 }

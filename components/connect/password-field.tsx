@@ -7,9 +7,10 @@ type PasswordFieldProps = {
   id: string;
   label: string;
   name: string;
-  autoComplete: "current-password" | "new-password";
+  autoComplete: "current-password" | "new-password" | "off";
   value: string;
   onChange: React.ChangeEventHandler<HTMLInputElement>;
+  readOnly?: boolean;
   descriptionId?: string;
   invalid?: boolean;
   labelAction?: React.ReactNode;
@@ -22,6 +23,7 @@ export function PasswordField({
   autoComplete,
   value,
   onChange,
+  readOnly,
   descriptionId,
   invalid,
   labelAction,
@@ -47,6 +49,7 @@ export function PasswordField({
           required
           value={value}
           onChange={onChange}
+          readOnly={readOnly}
           aria-describedby={descriptionId}
           aria-invalid={invalid || undefined}
         />

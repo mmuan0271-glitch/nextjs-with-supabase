@@ -2,8 +2,11 @@ import Link from "next/link";
 import { Button } from "./ui/button";
 import { createClient } from "@/lib/supabase/server";
 import { LogoutButton } from "./logout-button";
+import { IS_MAIN_APP_TERMS_DEMO } from "@/lib/main-app-demo";
+import { MainAppDemoAccountControls } from "./connect/main-app-demo";
 
 export async function AuthButton() {
+  if (IS_MAIN_APP_TERMS_DEMO) return <MainAppDemoAccountControls />;
   const supabase = await createClient();
 
   // You can also use getUser() which will be slower.

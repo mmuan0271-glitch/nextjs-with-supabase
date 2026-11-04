@@ -1,0 +1,40 @@
+import Link from "next/link";
+import type { Metadata } from "next";
+import { ArrowLeft, FileText } from "lucide-react";
+import { BrandLogo } from "@/components/connect/entry-layout";
+import { DEMO_AGREEMENT_SECTIONS, DEMO_AGREEMENT_VERSION } from "@/lib/demo-agreement";
+import styles from "@/components/connect/combined-demo.module.css";
+
+export const metadata: Metadata = { title: "Terms & Privacy · ConnectPHL preview" };
+
+export default function TermsPage() {
+  return (
+    <div className={styles.termsPage}>
+      <a href="#terms-content" className={styles.skip}>Skip to agreement</a>
+      <div className={styles.termsFrame}>
+        <header className={styles.header}>
+          <Link href="/home" className={styles.brand} aria-label="ConnectPHL home"><BrandLogo /></Link>
+          <Link href="/auth/sign-up" className={styles.back}><ArrowLeft size={16} aria-hidden="true" />Back to Create Account</Link>
+        </header>
+        <main id="terms-content" tabIndex={-1}>
+          <p className={styles.eyebrow}>Draft for your team’s review · {DEMO_AGREEMENT_VERSION}</p>
+          <h1>Terms &amp; privacy</h1>
+          <p className={styles.intro}>Here’s how ConnectPHL would use and protect the details in your Smart Profile. Reading this page does not accept the agreement.</p>
+          <div className={styles.draftNote}><FileText size={20} aria-hidden="true" /><p>This preview uses demonstration wording. Your team must review the final wording, support contact, and retention/deletion rules before publishing a live agreement.</p></div>
+          <article className={styles.document} aria-label="Sample sensitive-data agreement">
+            <h2>Sensitive-data agreement</h2>
+            {DEMO_AGREEMENT_SECTIONS.map(section => <section key={section.title}
+              id={section.title === "Your free-time calendar" ? "calendar-privacy" : undefined}>
+              <h3>{section.title}</h3><p>{section.body}</p>
+            </section>)}
+          </article>
+          <div className={styles.termsActions}>
+            <Link href="/auth/sign-up" className={styles.primary}>Back to Create Account</Link>
+            <Link href="/planner" className={styles.back}>Use the calendar as a guest</Link>
+          </div>
+        </main>
+        <footer className={styles.footer}><Link href="/home">Back to categories</Link><Link href="/planner">Plan your free time</Link><span>Tech Nova · ConnectPHL</span></footer>
+      </div>
+    </div>
+  );
+}

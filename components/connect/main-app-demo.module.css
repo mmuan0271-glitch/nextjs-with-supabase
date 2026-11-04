@@ -1,0 +1,7 @@
+.banner { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px 12px; padding: 10px 20px; background: #dfe6ee; border-bottom: 1px solid #b8c3ce; color: #022f40; font-family: var(--font-roboto), Arial, sans-serif; font-size: 12px; line-height: 1.6; }
+.banner svg { flex-shrink: 0; }
+.banner button { min-height: 44px; padding-inline: 8px; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
+.banner button:focus-visible { outline: 3px solid #022f40; outline-offset: 3px; }
+.note { margin-top: 18px; padding: 14px 16px; border-radius: 14px; background: #dfe6ee; color: #425661; font-size: 13px; line-height: 1.7; }
+.actions { display: flex; flex-direction: column; gap: 14px; margin-top: 24px; }
+@media (max-width: 600px) { .banner { justify-content: flex-start; padding: 10px 16px; } .banner span { flex: 1; } .banner button { margin-left: 25px; } }

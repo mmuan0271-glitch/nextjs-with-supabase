@@ -1,10 +1,30 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { getSupabaseConfig } from "./config";
+import { IS_MAIN_APP_TERMS_DEMO } from "@/lib/main-app-demo";
 
 export async function updateSession(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request });
   const path = request.nextUrl.pathname;
+  // This branch's preview never refreshes a production Auth session or accepts
+  // Auth callbacks. Keep this deterministic even if Vercel injects real config.
+  if (IS_MAIN_APP_TERMS_DEMO) {
+    if (!["GET", "HEAD", "OPTIONS"].includes(request.method)) {
+      return NextResponse.json({ error: "This preview does not accept account or database writes." },
+        { status: 405, headers: { Allow: "GET, HEAD, OPTIONS" } });
+    }
+    if (["/auth/callback", "/auth/confirm", "/auth/update-password"].includes(path)
+      || path === "/protected" || path.startsWith("/protected/")) {
+      const url = request.nextUrl.clone();
+      url.pathname = path.startsWith("/protected") ? "/home" : "/auth/login";
+      url.search = "";
+      const response = NextResponse.redirect(url);
+      response.headers.set("Cache-Control", "no-store");
+      return response;
+    }
+    supabaseResponse.headers.set("X-Robots-Tag", "noindex, nofollow");
+    return supabaseResponse;
+  }
   // Planning is independent of accounts and never reads or refreshes a session.
   if (path === "/planner" || path === "/preview/smart-profile" || path === "/preview/connectphl" || path.startsWith("/preview/connectphl/")) return supabaseResponse;
   const isPublicRoute =

@@ -1,8 +1,11 @@
 "use client";
 
 import { cn } from "@/lib/utils";
-import { createClient } from "@/lib/supabase/client";
 import { PasswordField } from "@/components/connect/password-field";
+import { useMainAppDemo } from "@/components/connect/main-app-demo";
+import { SAMPLE_EMAIL, SAMPLE_PASSWORD } from "@/lib/main-app-demo";
+import { ShieldCheck } from "lucide-react";
+import styles from "@/components/connect/signup-consent-demo.module.css";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -11,53 +14,21 @@ export function SignUpForm({
   className,
   ...props
 }: React.ComponentPropsWithoutRef<"div">) {
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [repeatPassword, setRepeatPassword] = useState("");
+  const demo = useMainAppDemo();
   const [error, setError] = useState<string | null>(null);
-  const [isLoading, setIsLoading] = useState(false);
   const router = useRouter();
   const errorId = error ? "signup-error" : undefined;
 
-  const handleSignUp = async (e: React.FormEvent) => {
+  const handleSignUp = (e: React.FormEvent) => {
     e.preventDefault();
-    if (isLoading) return;
-    setIsLoading(true);
+    if (!demo.ready) return;
     setError(null);
-
-    if (password !== repeatPassword) {
-      setError("Passwords do not match");
-      setIsLoading(false);
+    if (!demo.accepted) {
+      setError("Please read and accept the agreement to create your sample account, or continue as a guest.");
       return;
     }
-
-    if (password.length < 6) {
-      setError("Use a password with at least 6 characters.");
-      setIsLoading(false);
-      return;
-    }
-
-    try {
-      const supabase = createClient();
-      const { data, error } = await supabase.auth.signUp({
-        email: email.trim(),
-        password,
-        options: {
-          emailRedirectTo: `${window.location.origin}/auth/callback?next=/home`,
-        },
-      });
-      if (error) throw error;
-      if (data.session) {
-        router.push("/home");
-        router.refresh();
-      } else {
-        router.push("/auth/sign-up-success");
-      }
-    } catch (error: unknown) {
-      setError(error instanceof Error ? error.message : "An error occurred");
-    } finally {
-      setIsLoading(false);
-    }
+    demo.createAccount();
+    router.push("/auth/sign-up-success");
   };
 
   return (
@@ -66,7 +37,8 @@ export function SignUpForm({
       <p className="auth-intro">
         Join ConnectPHL and discover what’s possible.
       </p>
-      <form onSubmit={handleSignUp} aria-busy={isLoading}>
+      <p className={styles.note}>Try this form with the sample details below. Signup is simulated in this preview.</p>
+      <form onSubmit={handleSignUp} method="post">
         <div className="auth-fields">
           <div className="auth-field">
             <label className="auth-label" htmlFor="signup-email">
@@ -77,43 +49,56 @@ export function SignUpForm({
               id="signup-email"
               name="email"
               type="email"
-              autoComplete="email"
+              autoComplete="off"
               autoCapitalize="none"
               spellCheck={false}
               placeholder="you@example.com"
               required
-              value={email}
+              value={SAMPLE_EMAIL}
+              readOnly
               aria-describedby={errorId}
-              onChange={(e) => setEmail(e.target.value)}
             />
           </div>
           <PasswordField
             id="signup-password"
             label="Password"
             name="password"
-            autoComplete="new-password"
-            value={password}
+            autoComplete="off"
+            value={SAMPLE_PASSWORD}
+            readOnly
             descriptionId={errorId}
-            invalid={error === "Use a password with at least 6 characters."}
-            onChange={(e) => setPassword(e.target.value)}
+            onChange={() => {}}
           />
           <PasswordField
             id="signup-confirm-password"
             label="Confirm Password"
             name="confirm-password"
-            autoComplete="new-password"
-            value={repeatPassword}
+            autoComplete="off"
+            value={SAMPLE_PASSWORD}
+            readOnly
             descriptionId={errorId}
-            invalid={error === "Passwords do not match"}
-            onChange={(e) => setRepeatPassword(e.target.value)}
+            onChange={() => {}}
           />
+          <section className={styles.agreement} aria-labelledby="signup-agreement-title">
+            <h2 id="signup-agreement-title"><ShieldCheck size={19} aria-hidden="true" />Terms &amp; Privacy Agreement</h2>
+            <p>Your age, grade, and ZIP code would help us find programs that fit you. Learn how your information would be used and protected.</p>
+            <Link href="/terms" className={styles.readLink}>Read Terms &amp; Privacy</Link>
+            <label className={styles.acceptance} htmlFor="signup-accept-terms">
+              <input id="signup-accept-terms" type="checkbox" disabled={!demo.ready}
+                checked={demo.accepted} aria-required="true" aria-invalid={!!error}
+                aria-describedby={errorId ?? "signup-agreement-hint"}
+                onChange={e => { demo.setAccepted(e.target.checked); setError(null); }} />
+              <span>I have read and agree to the Terms &amp; Privacy and sensitive-data agreement.</span>
+            </label>
+            <p id="signup-agreement-hint" className={styles.hint}>Draft agreement for this preview. Acceptance stays in this session only. You can browse as a guest without accepting.</p>
+          </section>
           {error && (
             <p id="signup-error" className="auth-error" role="alert">
               {error}
             </p>
           )}
-          <button type="submit" className="auth-primary" disabled={isLoading}>
-            {isLoading ? "Creating account…" : "Create Account"}
+          <button type="submit" className="auth-primary" disabled={!demo.ready}>
+            Create Account
           </button>
         </div>
         <p className="auth-switch">
@@ -123,7 +108,7 @@ export function SignUpForm({
           </Link>
         </p>
         <p className="auth-guest">
-          <Link href="/home" className="auth-guest-link">
+          <Link href="/home" className="auth-guest-link" onClick={demo.signOut}>
             Continue as guest
           </Link>
         </p>

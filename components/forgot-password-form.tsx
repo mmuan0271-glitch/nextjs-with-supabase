@@ -1,7 +1,8 @@
 "use client";
 
 import { cn } from "@/lib/utils";
-import { createClient } from "@/lib/supabase/client";
+import { SAMPLE_EMAIL } from "@/lib/main-app-demo";
+import { useMainAppDemo } from "@/components/connect/main-app-demo";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -19,32 +20,12 @@ export function ForgotPasswordForm({
   className,
   ...props
 }: React.ComponentPropsWithoutRef<"div">) {
-  const [email, setEmail] = useState("");
-  const [error, setError] = useState<string | null>(null);
+  const demo = useMainAppDemo();
   const [success, setSuccess] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
 
-  const handleForgotPassword = async (e: React.FormEvent) => {
+  const handleForgotPassword = (e: React.FormEvent) => {
     e.preventDefault();
-    if (isLoading) return;
-    setIsLoading(true);
-    setError(null);
-
-    try {
-      const supabase = createClient();
-      const { error } = await supabase.auth.resetPasswordForEmail(
-        email.trim(),
-        {
-          redirectTo: `${window.location.origin}/auth/callback?next=/auth/update-password`,
-        },
-      );
-      if (error) throw error;
-      setSuccess(true);
-    } catch (error: unknown) {
-      setError(error instanceof Error ? error.message : "An error occurred");
-    } finally {
-      setIsLoading(false);
-    }
+    if (demo.ready) setSuccess(true);
   };
 
   return (
@@ -52,16 +33,17 @@ export function ForgotPasswordForm({
       {success ? (
         <Card>
           <CardHeader>
-            <CardTitle className="text-2xl">Check Your Email</CardTitle>
+            <CardTitle className="text-2xl">Password reset preview</CardTitle>
             <CardDescription>
-              Look for password reset instructions
+              This preview does not send email
             </CardDescription>
           </CardHeader>
           <CardContent>
             <p className="text-sm text-muted-foreground">
-              If an account exists for this email address, you will receive a
-              password reset link. Open it in the same browser you used here.
+              No reset email was sent and no password was changed. Return to
+              the sample sign-in screen to keep exploring.
             </p>
+            <Link href="/auth/login" className="underline underline-offset-4">Back to sign in</Link>
           </CardContent>
         </Card>
       ) : (
@@ -69,12 +51,11 @@ export function ForgotPasswordForm({
           <CardHeader>
             <CardTitle className="text-2xl">Reset Your Password</CardTitle>
             <CardDescription>
-              Type in your email and we&apos;ll send you a link to reset your
-              password
+              Use the sample email to preview password recovery.
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <form onSubmit={handleForgotPassword} aria-busy={isLoading}>
+            <form onSubmit={handleForgotPassword} method="post">
               <div className="flex flex-col gap-6">
                 <div className="grid gap-2">
                   <Label htmlFor="email">Email</Label>
@@ -82,27 +63,17 @@ export function ForgotPasswordForm({
                     id="email"
                     name="email"
                     type="email"
-                    autoComplete="email"
+                    autoComplete="off"
                     autoCapitalize="none"
                     spellCheck={false}
                     placeholder="m@example.com"
                     required
-                    value={email}
-                    aria-describedby={error ? "reset-email-error" : undefined}
-                    onChange={(e) => setEmail(e.target.value)}
+                    value={SAMPLE_EMAIL}
+                    readOnly
                   />
                 </div>
-                {error && (
-                  <p
-                    id="reset-email-error"
-                    className="text-sm text-red-500"
-                    role="alert"
-                  >
-                    {error}
-                  </p>
-                )}
-                <Button type="submit" className="w-full" disabled={isLoading}>
-                  {isLoading ? "Sending..." : "Send reset email"}
+                <Button type="submit" className="w-full" disabled={!demo.ready}>
+                  Preview password reset
                 </Button>
               </div>
               <div className="mt-4 text-center text-sm">
