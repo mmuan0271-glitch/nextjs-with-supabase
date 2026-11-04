@@ -37,14 +37,20 @@ export function LearningIllustration({
 export function AuthFrame({
   children,
   showBackLink = true,
+  welcomeHref = "/",
+  backHref = "/auth/login",
+  backLabel = "Back to sign in",
 }: {
   children: React.ReactNode;
   showBackLink?: boolean;
+  welcomeHref?: string;
+  backHref?: string;
+  backLabel?: string;
 }) {
   return (
     <section className="entry-account">
       <div className="account-art">
-        <Link href="/" className="entry-logo-link" aria-label="ConnectPHL welcome">
+        <Link href={welcomeHref} className="entry-logo-link" aria-label="ConnectPHL welcome">
           <BrandLogo />
         </Link>
         <LearningIllustration />
@@ -52,8 +58,8 @@ export function AuthFrame({
       </div>
       <div className="account-content">
         {showBackLink && (
-          <Link href="/auth/login" className="auth-back">
-            <ArrowLeft size={18} aria-hidden="true" /> Back to sign in
+          <Link href={backHref} className="auth-back">
+            <ArrowLeft size={18} aria-hidden="true" /> {backLabel}
           </Link>
         )}
         {children}

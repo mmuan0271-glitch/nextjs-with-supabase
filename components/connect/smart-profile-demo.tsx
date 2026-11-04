@@ -5,7 +5,7 @@ import Link from "next/link";
 import { ArrowLeft, ArrowRight, BookOpen, Check, CircleCheck, FileText, FlaskConical, LockKeyhole, MapPin, Palette, ShieldCheck, BriefcaseBusiness } from "lucide-react";
 import { BrandLogo, LearningIllustration } from "./entry-layout";
 import styles from "./smart-profile-demo.module.css";
-import { DEMO_AGREEMENT_SECTIONS as sections, DEMO_AGREEMENT_VERSION as agreementVersion, type DemoProfileSnapshot } from "@/lib/demo-agreement";
+import { DEMO_AGREEMENT_SECTIONS as sections, DEMO_AGREEMENT_VERSION as agreementVersion, type DemoProfileSnapshot, type DemoSignupConsent } from "@/lib/demo-agreement";
 
 type Step = "agreement" | "profile" | "review" | "guardian" | "guest";
 type Details = { age: string; grade: string; zip: string };
@@ -15,17 +15,19 @@ const emptyDetails: Details = { age: "", grade: "", zip: "" };
 // real consent receipt, or claim of an approved legal agreement is involved.
 export function SmartProfileDemo({
   homeHref, plannerHref, termsHref, showBanner = true,
-  initialProfile, onPreviewComplete, onClearProfile,
+  initialProfile, initialConsent, onPreviewComplete, onClearProfile,
 }: {
   homeHref?: string; plannerHref?: string; termsHref?: string; showBanner?: boolean;
   initialProfile?: DemoProfileSnapshot | null;
+  initialConsent?: DemoSignupConsent | null;
   onPreviewComplete?: (profile: DemoProfileSnapshot) => void;
   onClearProfile?: () => void;
 } = {}) {
   const initial = initialProfile?.agreementVersion === agreementVersion ? initialProfile : null;
-  const [step, setStep] = useState<Step>(initial ? "review" : "agreement");
-  const [accepted, setAccepted] = useState(!!initial);
-  const [acceptedAt, setAcceptedAt] = useState<string | null>(initial?.acceptedAt ?? null);
+  const consent = initialConsent?.agreementVersion === agreementVersion ? initialConsent : null;
+  const [step, setStep] = useState<Step>(initial ? "review" : consent ? "profile" : "agreement");
+  const [accepted, setAccepted] = useState(!!initial || !!consent);
+  const [acceptedAt, setAcceptedAt] = useState<string | null>(initial?.acceptedAt ?? consent?.acceptedAt ?? null);
   const [details, setDetails] = useState<Details>(initial?.details ?? emptyDetails);
   const [error, setError] = useState<string | null>(null);
   const [ready, setReady] = useState(false);

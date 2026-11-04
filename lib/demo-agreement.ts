@@ -1,5 +1,9 @@
 // Review copy only. Never publish this sample as an approved consent document.
 export const DEMO_AGREEMENT_VERSION = "demo-v1";
+export type DemoSignupConsent = {
+  acceptedAt: string;
+  agreementVersion: typeof DEMO_AGREEMENT_VERSION;
+};
 export type DemoProfileSnapshot = {
   details: { age: string; grade: string; zip: string };
   acceptedAt: string;
