@@ -1,0 +1,39 @@
+.banner { display: flex; justify-content: center; align-items: center; gap: 9px; padding: 11px 20px; border-bottom: 1px solid #b8c3ce; background: #dfe6ee; color: #022f40; font-size: 12px; line-height: 1.6; }
+.banner svg { flex-shrink: 0; }
+.account { display: flex; justify-content: flex-end; align-items: center; flex-wrap: wrap; gap: 10px 16px; padding-top: 18px; font-size: 13px; color: #425661; }
+.profileLink { display: inline-flex; gap: 9px; align-items: center; min-height: 44px; padding: 10px 16px; border-radius: 12px; background: #022f40; color: white; font-weight: 600; }
+.profileLink:hover { background: #164657; }
+.account button { min-height: 44px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; color: #022f40; }
+.account :is(a,button):focus-visible, .termsPage :is(a,[tabindex]):focus-visible { outline: 3px solid #022f40; outline-offset: 4px; }
+.termsPage { min-height: 100svh; background: #eeebd3; color: #022f40; color-scheme: light; font-family: var(--font-roboto), Arial, sans-serif; }
+.termsFrame { max-width: 1000px; margin: auto; padding: 0 28px; }
+.header { display: flex; align-items: center; justify-content: space-between; gap: 20px; min-height: 106px; border-bottom: 1px solid #022f4026; }
+.brand { display: block; width: 235px; max-width: 58%; }
+.back { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-size: 13px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
+.eyebrow { margin-top: 34px; font-size: 12px; font-weight: 700; color: #425661; }
+.termsPage h1 { margin-top: 12px; font-family: var(--font-righteous), sans-serif; font-size: clamp(32px, 4vw, 44px); line-height: 1.2; }
+.intro { max-width: 660px; margin-top: 18px; color: #425661; font-size: 16px; line-height: 1.7; }
+.draftNote { display: flex; align-items: start; gap: 12px; margin-block: 24px; padding: 18px; border-radius: 14px; background: #dfe6ee; font-size: 13px; line-height: 1.7; }
+.draftNote svg { flex-shrink: 0; margin-top: 3px; }
+.document { padding: 30px; border: 1px solid #a7b4be; border-radius: 24px; background: #f9f9f2; }
+.document h2 { font-family: var(--font-righteous), sans-serif; font-size: 24px; line-height: 1.4; }
+.document section { margin-top: 26px; }
+.document h3 { font-size: 15px; font-weight: 700; line-height: 1.5; }
+.document p { margin-top: 8px; color: #425661; font-size: 14px; line-height: 1.8; }
+.termsActions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; margin-top: 24px; }
+.primary { display: inline-flex; align-items: center; gap: 12px; min-height: 50px; padding: 12px 20px; border-radius: 999px; background: #345970; color: white; font-size: 14px; font-weight: 600; }
+.footer { display: flex; flex-wrap: wrap; gap: 10px 24px; margin-top: 38px; padding-block: 24px; border-top: 1px solid #022f4026; font-size: 12px; line-height: 1.6; color: #425661; }
+.footer a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: underline; text-underline-offset: 4px; }
+.footer span { margin-left: auto; align-self: center; }
+.skip { position: absolute; top: 12px; left: 12px; z-index: 10; padding: 12px; border-radius: 12px; background: white; transform: translateY(-180%); }
+.skip:focus { transform: none; }
+@media (max-width: 600px) {
+  .account { justify-content: flex-start; }
+  .termsFrame { padding-inline: 16px; }
+  .header { gap: 12px; }
+  .brand { width: 205px; }
+  .back { font-size: 12px; }
+  .document { padding: 22px 18px; }
+  .footer span { margin-left: 0; }
+  .banner { font-size: 11px; padding-inline: 16px; }
+}

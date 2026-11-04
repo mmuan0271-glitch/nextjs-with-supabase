@@ -24,6 +24,7 @@ No catalog exists on main yet, so program matching and Supabase synchronization
 are deferred. The consistent weekday IDs, timezone and start/end hour ranges
 can support a reviewed future integration without claiming it already exists.
 
-This task is a demo on `feature/weekly-availability`. Main and production must
-remain unchanged. The user requires permission followed by a separate second
+The original planner demo is on `feature/weekly-availability`. The combined
+calendar/agreement preview is documented in `combined-calendar-agreement-demo.md`.
+Main and production must remain unchanged. The user requires permission followed by a separate second
 confirmation before any future main-branch mutation (see `AGENTS.md`).

@@ -62,7 +62,14 @@ const categories = [
   },
 ];
 
-export function HomeScreen() {
+export function HomeScreen({
+  homeHref = "/home", entryHref = "/auth/login", plannerHref = "/planner",
+  termsHref, accountControls, onEntry,
+}: {
+  homeHref?: string; entryHref?: string; plannerHref?: string;
+  termsHref?: string; accountControls?: React.ReactNode;
+  onEntry?: React.MouseEventHandler<HTMLAnchorElement>;
+} = {}) {
   return (
     <div className={styles.page}>
       <a className={styles.skipLink} href="#home-content">
@@ -70,13 +77,13 @@ export function HomeScreen() {
       </a>
       <div className={styles.frame}>
         <header className={styles.header}>
-          <Link href="/home" className={styles.brand} aria-label="ConnectPHL home">
+          <Link href={homeHref} className={styles.brand} aria-label="ConnectPHL home">
             <BrandLogo />
           </Link>
           <nav aria-label="Getting started">
             <ol className={styles.progress}>
               <li>
-                <Link href="/auth/login" className={styles.previousStep}>
+                <Link href={entryHref} onClick={onEntry} className={styles.previousStep}>
                   <span className={styles.stepNumber}>1</span>
                   Get started
                 </Link>
@@ -90,7 +97,7 @@ export function HomeScreen() {
           </nav>
         </header>
 
-        <AccountControls />
+        {accountControls === undefined ? <AccountControls /> : accountControls}
 
         <main id="home-content" tabIndex={-1}>
           <section className={styles.hero} aria-labelledby="welcome-heading">
@@ -107,7 +114,7 @@ export function HomeScreen() {
                 <CircleCheck size={19} aria-hidden="true" />
                 Explore freely. No account needed.
               </p>
-              <Link href="/planner" className={styles.plannerLink}>
+              <Link href={plannerHref} className={styles.plannerLink}>
                 <CalendarDays size={18} aria-hidden="true" /> Plan your free time
                 <ArrowRight size={16} aria-hidden="true" />
               </Link>
@@ -172,6 +179,7 @@ export function HomeScreen() {
             <MapPin size={16} aria-hidden="true" />
             Made for Philadelphia students.
           </p>
+          {termsHref && <Link href={termsHref} className={styles.footerLink}>Terms &amp; Privacy</Link>}
           <span>Tech Nova · ConnectPHL</span>
         </footer>
       </div>

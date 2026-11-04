@@ -7,8 +7,13 @@ import { BrandLogo } from "./entry-layout";
 import { AVAILABILITY_STORAGE_KEY, DAYS, HOURS, dayRanges, formatHour, readSavedAvailability, serializeAvailability, slotId } from "@/lib/availability";
 import styles from "./availability-planner.module.css";
 
-export function AvailabilityPlanner() {
-  const [slots, setSlots] = useState<string[]>([]);
+export function AvailabilityPlanner({ homeHref = "/home", profileHref, termsHref, draftSlots, onDraftChange, onProfileOpen }: {
+  homeHref?: string; profileHref?: string; termsHref?: string;
+  draftSlots?: string[]; onDraftChange?: (slots: string[]) => void;
+  onProfileOpen?: React.MouseEventHandler<HTMLAnchorElement>;
+} = {}) {
+  const [slots, setSlots] = useState<string[]>(() => draftSlots ? [...draftSlots] : []);
+  const [hasNavigationDraft] = useState(draftSlots !== undefined);
   const [previous, setPrevious] = useState<string[] | null>(null);
   const [selectedDay, setSelectedDay] = useState<number>(1);
   const [remember, setRemember] = useState(false);
@@ -22,7 +27,10 @@ export function AvailabilityPlanner() {
       const raw = window.localStorage.getItem(AVAILABILITY_STORAGE_KEY);
       if (raw !== null) {
         const saved = readSavedAvailability(raw);
-        if (saved) { setSlots(saved); setRemember(true); }
+        if (saved) {
+          if (!hasNavigationDraft) { setSlots(saved); onDraftChange?.(saved); }
+          setRemember(true);
+        }
         else setError("Your saved schedule couldn’t be loaded. You can choose your times again.");
       }
     } catch {
@@ -38,11 +46,12 @@ export function AvailabilityPlanner() {
     }
     window.addEventListener("storage", savedPlanChanged);
     return () => window.removeEventListener("storage", savedPlanChanged);
-  }, []);
+  }, [hasNavigationDraft, onDraftChange]);
 
   function update(next: string[]) {
     setPrevious(slots);
     setSlots(next);
+    onDraftChange?.([...next]);
     setError(null);
     setNotice("");
     if (remember) {
@@ -65,6 +74,7 @@ export function AvailabilityPlanner() {
       if (enabled) window.localStorage.setItem(AVAILABILITY_STORAGE_KEY, serializeAvailability(slots));
       else window.localStorage.removeItem(AVAILABILITY_STORAGE_KEY);
       setRemember(enabled);
+      onDraftChange?.([...slots]);
       setNotice(enabled ? "Your schedule is saved on this device." : "The saved copy was removed. You can keep planning on this page.");
     } catch {
       setError(enabled ? "This browser couldn’t save your schedule. You can still plan while this page is open." : "The saved copy couldn’t be removed. Try again or clear this site’s browser data.");
@@ -102,8 +112,8 @@ export function AvailabilityPlanner() {
       <a href="#planner-content" className={styles.skipLink}>Skip to planner</a>
       <div className={styles.frame}>
         <header className={styles.header}>
-          <Link href="/home" className={styles.brand} aria-label="ConnectPHL home"><BrandLogo /></Link>
-          <Link href="/home" className={styles.back}><ArrowLeft size={17} aria-hidden="true" />Back to categories</Link>
+          <Link href={homeHref} className={styles.brand} aria-label="ConnectPHL home"><BrandLogo /></Link>
+          <nav className={styles.headerNav} aria-label="Planner navigation">{profileHref && <Link href={profileHref} onClick={onProfileOpen} className={styles.back}>Smart Profile</Link>}<Link href={homeHref} className={styles.back}><ArrowLeft size={17} aria-hidden="true" />Back to categories</Link></nav>
         </header>
         <main id="planner-content" tabIndex={-1}>
           <section className={styles.intro}>
@@ -178,15 +188,16 @@ export function AvailabilityPlanner() {
               <div className={styles.storage}>
                 <label><input type="checkbox" checked={remember} disabled={!ready} onChange={event => savePreference(event.target.checked)} /><span>Remember this schedule on this device</span></label>
                 <p>Optional. Anyone using this browser may see a saved plan. Uncheck this to remove the saved copy.</p>
-                <p className={styles.saveStatus} role="status">{notice || (remember ? "Saving on this device is on." : "This plan is only kept while this page is open.")}</p>
+                {termsHref && <p>Only the calendar schedule is saved on this device. <Link href={`${termsHref}#calendar-privacy`} className={styles.privacyLink}>Read about calendar privacy</Link>.</p>}
+                <p className={styles.saveStatus} role="status">{notice || (remember ? "Saving on this device is on." : onDraftChange ? "This plan stays available while you use the demo. Reloading clears it." : "This plan is only kept while this page is open.")}</p>
                 {error && <p className={styles.error} role="alert">{error}</p>}
               </div>
-              <Link href="/home" className={styles.explore}>Explore categories <ArrowUpRight size={18} aria-hidden="true" /></Link>
+              <Link href={homeHref} className={styles.explore}>Explore categories <ArrowUpRight size={18} aria-hidden="true" /></Link>
             </aside>
           </div>
-          <noscript><p className={styles.error}>Enable JavaScript to choose and save times. You can still <a href="/home">browse categories</a>.</p></noscript>
+          <noscript><p className={styles.error}>Enable JavaScript to choose and save times. You can still <a href={homeHref}>browse categories</a>.</p></noscript>
         </main>
-        <footer className={styles.footer}><span>Free to plan. No account needed.</span><span>Tech Nova · ConnectPHL</span></footer>
+        <footer className={styles.footer}><span>Free to plan. No account needed.</span>{termsHref && <Link href={termsHref} className={styles.privacyLink}>Terms &amp; Privacy</Link>}<span>Tech Nova · ConnectPHL</span></footer>
       </div>
     </div>
   );

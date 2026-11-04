@@ -342,6 +342,8 @@
   gap: 7px;
 }
 
+.footerLink { display: inline-flex; align-items: center; min-height: 44px; text-decoration: underline; text-underline-offset: 4px; }
+
 .page :is(a, summary):focus-visible {
   outline: 3px solid #022f40;
   outline-offset: 5px;

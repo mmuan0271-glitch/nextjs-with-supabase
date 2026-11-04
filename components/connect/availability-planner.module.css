@@ -4,6 +4,8 @@
 .brand { display: block; width: 236px; }
 .back { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-size: 14px; font-weight: 600; }
 .back:hover { text-decoration: underline; text-underline-offset: 4px; }
+.headerNav { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 0 20px; }
+.privacyLink { display: inline-flex; align-items: center; min-height: 32px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 .intro { display: flex; justify-content: space-between; align-items: center; gap: 36px; padding: 42px 0 36px; }
 .eyebrow { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; color: #425661; }
 .intro h1 { margin-top: 14px; font-family: var(--font-righteous), sans-serif; font-size: clamp(32px, 4vw, 46px); line-height: 1.2; letter-spacing: -1px; }
