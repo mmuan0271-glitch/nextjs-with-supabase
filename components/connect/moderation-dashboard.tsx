@@ -124,7 +124,7 @@ export function ModerationDashboard({ groups, reports }: { groups: DemoGroup[]; 
               </article>)}</div>}
           </section>
         </main>
-        <footer className={styles.footer}><Link href="/study-groups">Study groups</Link><Link href="/profile">Change sample profile</Link><Link href="/terms">Terms &amp; Privacy</Link><span>Tech Nova · ConnectPHL</span></footer>
+        <footer className={styles.footer}><Link href="/study-groups">Study groups</Link><Link href="/profile">Change sample profile</Link><Link href="/terms?from=moderation">Terms &amp; Privacy</Link><span>Tech Nova · ConnectPHL</span></footer>
       </div>
     </div>
   );

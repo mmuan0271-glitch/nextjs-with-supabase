@@ -82,7 +82,7 @@ export function SignUpForm({
           <section className={styles.agreement} aria-labelledby="signup-agreement-title">
             <h2 id="signup-agreement-title"><ShieldCheck size={19} aria-hidden="true" />Terms &amp; Privacy Agreement</h2>
             <p>Your age, grade, and ZIP code would help us find programs that fit you. Learn how your information would be used and protected.</p>
-            <Link href="/terms" className={styles.readLink}>Read Terms &amp; Privacy</Link>
+            <Link href="/terms?from=signup" className={styles.readLink}>Read Terms &amp; Privacy</Link>
             <label className={styles.acceptance} htmlFor="signup-accept-terms">
               <input id="signup-accept-terms" type="checkbox" disabled={!demo.ready}
                 checked={demo.accepted} aria-required="true" aria-invalid={!!error}

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { ADLaM_Display, Geist, Righteous, Roboto } from "next/font/google";
 import { ThemeProvider } from "next-themes";
 import { MainAppDemoProvider } from "@/components/connect/main-app-demo";
+import { JourneyShell } from "@/components/connect/journey-navigation";
 import "./globals.css";
 
 const defaultUrl = process.env.VERCEL_URL
@@ -55,7 +56,7 @@ export default function RootLayout({
           enableSystem
           disableTransitionOnChange
         >
-          <MainAppDemoProvider>{children}</MainAppDemoProvider>
+          <MainAppDemoProvider><JourneyShell>{children}</JourneyShell></MainAppDemoProvider>
         </ThemeProvider>
       </body>
     </html>

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { ArrowLeft, FileText } from "lucide-react";
 import { BrandLogo } from "@/components/connect/entry-layout";
 import { DEMO_AGREEMENT_SECTIONS, DEMO_AGREEMENT_VERSION } from "@/lib/demo-agreement";
@@ -7,14 +8,25 @@ import styles from "@/components/connect/combined-demo.module.css";
 
 export const metadata: Metadata = { title: "Terms & Privacy · ConnectPHL preview" };
 
-export default function TermsPage() {
+type Query = Promise<{ [key: string]: string | string[] | undefined }>;
+async function TermsContent({ searchParams }: { searchParams: Query }) {
+  const query = await searchParams;
+  const routes: Record<string, { href: string; label: string }> = {
+    signup: { href: "/auth/sign-up", label: "Back to Create Account" },
+    profile: { href: "/profile", label: "Back to Smart Profile" },
+    planner: { href: "/planner", label: "Back to my week" },
+    programs: { href: "/programs", label: "Back to programs" },
+    groups: { href: "/study-groups", label: "Back to study groups" },
+    moderation: { href: "/moderation", label: "Back to moderator preview" },
+  };
+  const back = typeof query.from === "string" && Object.hasOwn(routes,query.from) ? routes[query.from] : { href: "/home", label: "Back to home" };
   return (
     <div className={styles.termsPage}>
       <a href="#terms-content" className={styles.skip}>Skip to agreement</a>
       <div className={styles.termsFrame}>
         <header className={styles.header}>
           <Link href="/home" className={styles.brand} aria-label="ConnectPHL home"><BrandLogo /></Link>
-          <Link href="/auth/sign-up" className={styles.back}><ArrowLeft size={16} aria-hidden="true" />Back to Create Account</Link>
+          <Link href={back.href} className={styles.back}><ArrowLeft size={16} aria-hidden="true" />{back.label}</Link>
         </header>
         <main id="terms-content" tabIndex={-1}>
           <p className={styles.eyebrow}>Draft for your team’s review · {DEMO_AGREEMENT_VERSION}</p>
@@ -29,12 +41,14 @@ export default function TermsPage() {
             </section>)}
           </article>
           <div className={styles.termsActions}>
-            <Link href="/auth/sign-up" className={styles.primary}>Back to Create Account</Link>
+            <Link href={back.href} className={styles.primary}>{back.label}</Link>
             <Link href="/planner" className={styles.back}>Use the calendar as a guest</Link>
           </div>
         </main>
-        <footer className={styles.footer}><Link href="/home">Back to categories</Link><Link href="/planner">Plan your free time</Link><span>Tech Nova · ConnectPHL</span></footer>
+        <footer className={styles.footer}><Link href="/home">Back to home</Link><Link href="/planner">Plan your free time</Link><span>Tech Nova · ConnectPHL</span></footer>
       </div>
     </div>
   );
 }
+
+export default function TermsPage({ searchParams }: { searchParams: Query }) { return <Suspense fallback={<p className="p-6">Loading the draft agreement…</p>}><TermsContent searchParams={searchParams} /></Suspense>; }

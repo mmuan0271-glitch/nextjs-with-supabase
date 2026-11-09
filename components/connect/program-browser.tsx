@@ -4,6 +4,8 @@ import { BrandLogo } from "./entry-layout";
 import { PROGRAM_CATEGORIES, type ProgramCategory, type VisibleProgram, type EligibilityProfile } from "@/lib/program-catalog";
 import { ProgramTabs } from "./program-tabs";
 import { StudyReportForm } from "./study-report-form";
+import { profileHref } from "@/lib/journey";
+import { RememberCategory } from "./journey-navigation";
 import styles from "./program-browser.module.css";
 
 export function ProgramFrame({children, title = "Find your next step."}: {children: React.ReactNode; title?: string}) {
@@ -12,7 +14,7 @@ export function ProgramFrame({children, title = "Find your next step."}: {childr
     <div className={styles.frame}>
       <header className={styles.header}>
         <Link href="/home" className={styles.brand} aria-label="ConnectPHL home"><BrandLogo /></Link>
-        <nav aria-label="Program navigation"><Link href="/home"><ArrowLeft size={16} aria-hidden="true" />Home</Link><Link href="/profile">Smart Profile</Link><Link href="/planner">My free time</Link></nav>
+        <Link href="/home" className={styles.back}><ArrowLeft size={16} aria-hidden="true" />Back to home</Link>
       </header>
       <main id="program-content" tabIndex={-1}>
         <p className={styles.eyebrow}>Explore ConnectPHL</p><h1>{title}</h1>
@@ -20,7 +22,7 @@ export function ProgramFrame({children, title = "Find your next step."}: {childr
         <p className={styles.sampleNote}><strong>Sample catalog:</strong> These programs, organizations, prices, and dates are fictional. Try the browsing flow; applications are not available.</p>
         {children}
       </main>
-      <footer className={styles.footer}><span>Free to explore. No account needed.</span><Link href="/terms">Terms &amp; Privacy</Link><span>Tech Nova · ConnectPHL</span></footer>
+      <footer className={styles.footer}><span>Free to explore. No account needed.</span><Link href="/terms?from=programs">Terms &amp; Privacy</Link><span>Tech Nova · ConnectPHL</span></footer>
     </div>
   </div>;
 }
@@ -32,13 +34,14 @@ export function ResidencyWarning({warning}: {warning: string | null}) {
 export function ProgramResults({category, programs, profile}: {category: ProgramCategory; programs: VisibleProgram[]; profile?: EligibilityProfile}) {
   const selected = PROGRAM_CATEGORIES.find(item => item.id === category)!;
   return <>
+    <RememberCategory category={category} />
     <ProgramTabs key={category} category={category} />
     <section id="program-results" role="tabpanel" aria-labelledby={`category-${category}`} tabIndex={0} className={styles.results}>
       <div className={styles.resultHeading}><div><h2>{selected.label}</h2><p>{selected.description}</p></div><p>{programs.length} sample {programs.length === 1 ? "program" : "programs"}</p></div>
-      <p className={styles.matchNote}>{profile ? "Showing matches for your sample age and grade. Check each program’s full requirements." : "You’re browsing as a guest. Check program requirements before applying."} <Link href="/profile">{profile ? "Edit sample profile" : "Try a Smart Profile"}</Link></p>
+      <p className={styles.matchNote}>{profile ? "Showing matches for your sample age and grade. Check each program’s full requirements." : "You’re browsing as a guest. A Smart Profile can narrow these results by age and grade."} <Link href={profileHref(`/programs?category=${category}`,!!profile)}>{profile ? "Edit sample profile" : "Try a Smart Profile"}</Link></p>
       {category === "education" && <aside className={styles.studyNote}><div><h3>Learn together.</h3><p>Explore study groups, or create a sample group with a subject and meeting time.</p></div><Link href="/study-groups">Explore study groups<ArrowRight size={17} aria-hidden="true" /></Link></aside>}
       {programs.length ? <div className={styles.cards}>{programs.map(program => <ProgramCard key={program.id} program={program} />)}</div>
-        : <div className={styles.empty}><h3>No matches in this sample category</h3><p>Try another category or review your sample age and grade. Your profile is optional for guest browsing.</p><Link href="/profile">Review sample profile</Link></div>}
+        : <div className={styles.empty}><h3>No matches in this sample category</h3><p>Try another category or review your sample age and grade. Your profile is optional for guest browsing.</p><Link href={profileHref(`/programs?category=${category}`,true)}>Review sample profile</Link></div>}
     </section>
   </>;
 }
@@ -58,6 +61,7 @@ function ProgramCard({program}: {program: VisibleProgram}) {
 export function ProgramDetail({program, canReport = false}: {program: VisibleProgram; canReport?: boolean}) {
   const category = PROGRAM_CATEGORIES.find(item => item.id === program.category)!;
   return <article className={styles.detail}>
+    <RememberCategory category={program.category} />
     <Link href={`/programs?category=${program.category}`} className={styles.back}><ArrowLeft size={16} aria-hidden="true" />Back to {category.label}</Link>
     <div className={styles.cardTop}><span className={styles.type}>{program.type}</span><span className={styles.sampleBadge}>Fictional sample</span></div>
     <h2>{program.title}</h2><p className={styles.organization}>{program.organization}</p><p className={styles.detailSummary}>{program.summary}</p>
@@ -71,7 +75,7 @@ export function ProgramDetail({program, canReport = false}: {program: VisiblePro
       </dl></section>
     </div>
     <section className={styles.application}><h3>Application information</h3><p>{program.application}</p><p><strong>Applications unavailable in this demo.</strong> No account, application, or payment is created here.</p></section>
-    {canReport ? <StudyReportForm targetType="program" targetId={program.id} /> : <p className={styles.matchNote}><Link href="/profile">Set up a sample profile</Link> to try reporting incorrect or inappropriate program information.</p>}
+    {canReport ? <StudyReportForm targetType="program" targetId={program.id} /> : <p className={styles.matchNote}><Link href={profileHref(`/programs/${program.id}`)}>Set up a sample profile</Link> to try reporting incorrect or inappropriate program information. We’ll bring you back here afterward.</p>}
     <Link href={`/programs?category=${program.category}`} className={styles.detailLink}>Keep exploring {category.label.toLowerCase()}<ArrowRight size={17} aria-hidden="true" /></Link>
   </article>;
 }

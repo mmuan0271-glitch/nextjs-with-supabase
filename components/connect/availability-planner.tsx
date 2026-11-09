@@ -7,8 +7,8 @@ import { BrandLogo } from "./entry-layout";
 import { AVAILABILITY_STORAGE_KEY, DAYS, HOURS, dayRanges, formatHour, readSavedAvailability, serializeAvailability, slotId } from "@/lib/availability";
 import styles from "./availability-planner.module.css";
 
-export function AvailabilityPlanner({ homeHref = "/home", profileHref, termsHref, draftSlots, onDraftChange, onProfileOpen }: {
-  homeHref?: string; profileHref?: string; termsHref?: string;
+export function AvailabilityPlanner({ homeHref = "/home", profileHref, termsHref, programsHref, homeLabel = "Back to categories", draftSlots, onDraftChange, onProfileOpen }: {
+  homeHref?: string; profileHref?: string; termsHref?: string; programsHref?: string; homeLabel?: string;
   draftSlots?: string[]; onDraftChange?: (slots: string[]) => void;
   onProfileOpen?: React.MouseEventHandler<HTMLAnchorElement>;
 } = {}) {
@@ -113,7 +113,7 @@ export function AvailabilityPlanner({ homeHref = "/home", profileHref, termsHref
       <div className={styles.frame}>
         <header className={styles.header}>
           <Link href={homeHref} className={styles.brand} aria-label="ConnectPHL home"><BrandLogo /></Link>
-          <nav className={styles.headerNav} aria-label="Planner navigation">{profileHref && <Link href={profileHref} onClick={onProfileOpen} className={styles.back}>Smart Profile</Link>}<Link href={homeHref} className={styles.back}><ArrowLeft size={17} aria-hidden="true" />Back to categories</Link></nav>
+          <nav className={styles.headerNav} aria-label="Planner navigation">{profileHref && <Link href={profileHref} onClick={onProfileOpen} className={styles.back}>Smart Profile</Link>}<Link href={homeHref} className={styles.back}><ArrowLeft size={17} aria-hidden="true" />{homeLabel}</Link></nav>
         </header>
         <main id="planner-content" tabIndex={-1}>
           <section className={styles.intro}>
@@ -192,7 +192,8 @@ export function AvailabilityPlanner({ homeHref = "/home", profileHref, termsHref
                 <p className={styles.saveStatus} role="status">{notice || (remember ? "Saving on this device is on." : onDraftChange ? "This plan stays available while you use the demo. Reloading clears it." : "This plan is only kept while this page is open.")}</p>
                 {error && <p className={styles.error} role="alert">{error}</p>}
               </div>
-              <Link href={homeHref} className={styles.explore}>Explore categories <ArrowUpRight size={18} aria-hidden="true" /></Link>
+              {programsHref && <p className={styles.empty}>Ready for your next step? Keep your weekly plan handy while exploring programs. Schedule matching isn’t automatic in this preview.</p>}
+              <Link href={programsHref ?? homeHref} className={styles.explore}>{programsHref ? "Explore programs" : "Explore categories"} <ArrowUpRight size={18} aria-hidden="true" /></Link>
             </aside>
           </div>
           <noscript><p className={styles.error}>Enable JavaScript to choose and save times. You can still <a href={homeHref}>browse categories</a>.</p></noscript>

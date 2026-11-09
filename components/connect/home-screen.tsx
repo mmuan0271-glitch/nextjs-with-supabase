@@ -7,6 +7,8 @@ import {
   CircleCheck,
   MapPin,
   Palette,
+  UserRound,
+  UsersRound,
 } from "lucide-react";
 import { BrandLogo, LearningIllustration } from "./entry-layout";
 import { AccountControls } from "./account-controls";
@@ -63,7 +65,7 @@ export function HomeScreen({
       <div className={styles.frame}>
         <header className={styles.header}>
           <Link href={homeHref} className={styles.brand} aria-label="ConnectPHL home"><BrandLogo /></Link>
-          <nav aria-label="Getting started">
+          {onEntry ? <nav aria-label="Getting started">
             <ol className={styles.progress}>
               <li><Link href={entryHref} onClick={onEntry} className={styles.previousStep}>
                 <span className={styles.stepNumber}>1</span>Get started
@@ -73,7 +75,7 @@ export function HomeScreen({
                 <span className={styles.stepNumber}>2</span>Explore your city
               </li>
             </ol>
-          </nav>
+          </nav> : <span className={styles.city}><MapPin size={15} aria-hidden="true" />Philadelphia</span>}
         </header>
 
         {accountControls === undefined ? <AccountControls /> : accountControls}
@@ -121,8 +123,8 @@ export function HomeScreen({
           </section>
 
           <nav aria-label="Your ConnectPHL tools" className={styles.tools}>
-            <Link href="/profile">Smart Profile</Link><Link href="/study-groups">Study groups</Link>
-            <Link href="/moderation">Moderator demo</Link>
+            <Link href="/profile"><UserRound size={24} aria-hidden="true" /><span><strong>Your Smart Profile</strong><span>Make your matches feel more like you.</span></span><ArrowRight size={18} aria-hidden="true" /></Link>
+            <Link href="/study-groups"><UsersRound size={24} aria-hidden="true" /><span><strong>Learn better, together</strong><span>Find a group or start one of your own.</span></span><ArrowRight size={18} aria-hidden="true" /></Link>
           </nav>
           <aside className={styles.planner} aria-labelledby="planner-heading">
             <span className={styles.plannerIcon}><CalendarDays size={28} strokeWidth={1.6} aria-hidden="true" /></span>

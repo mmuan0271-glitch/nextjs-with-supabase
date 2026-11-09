@@ -8,6 +8,8 @@ import { AvailabilityPlanner } from "./availability-planner";
 import { AuthFrame, EntryScreen } from "./entry-layout";
 import styles from "./main-app-demo.module.css";
 import accountStyles from "./home-screen.module.css";
+import { useJourney } from "./journey-navigation";
+import { profileHref } from "@/lib/journey";
 
 type DemoState = {
   ready: boolean;
@@ -52,10 +54,19 @@ export function MainAppDemoProvider({ children }: { children: ReactNode }) {
     }}>
       <aside className={styles.banner} aria-label="Preview information">
         <FlaskConical size={18} aria-hidden="true" />
-        <span><strong>ConnectPHL MVP preview</strong> · Fictional profiles, programs, and groups. No real accounts, emails, or applications.</span>
-        <button type="button" disabled={!ready} onClick={async () => {
-          if (await signOut()) { changeCalendarDraft(null); router.push("/auth/sign-up"); }
-        }}>Restart signup demo</button>
+        <span><strong>ConnectPHL preview</strong> · Sample data only.</span>
+        <details className={styles.demoOptions}>
+          <summary>Demo options</summary>
+          <div className={styles.optionsPanel}>
+            <p>Fictional profiles, programs, and groups. No real accounts, emails, or applications.</p>
+            <Link href={profileHref(undefined,true)} onClick={event => { event.currentTarget.closest("details")!.open = false; }}>Switch sample profile</Link>
+            <Link href={profileHref("/moderation",true)} onClick={event => { event.currentTarget.closest("details")!.open = false; }}>Try the moderator view</Link>
+            <button type="button" disabled={!ready} onClick={async event => {
+              const details = event.currentTarget.closest("details");
+              if (await signOut()) { if (details) details.open = false; changeCalendarDraft(null); router.push("/auth/sign-up"); }
+            }}>Restart signup flow</button>
+          </div>
+        </details>
       </aside>
       {sessionError && <p className="auth-error" role="alert">{sessionError}</p>}
       {children}
@@ -81,7 +92,8 @@ export function MainAppDemoAccountControls({ profileActive = false }: { profileA
 
 export function MainAppDemoPlanner() {
   const { calendarDraft, changeCalendarDraft } = useMainAppDemo();
-  return <AvailabilityPlanner termsHref="/terms" draftSlots={calendarDraft ?? undefined}
+  const { category } = useJourney();
+  return <AvailabilityPlanner termsHref="/terms?from=planner" profileHref={profileHref("/planner")} programsHref={`/programs?category=${category}`} homeLabel="Back to home" draftSlots={calendarDraft ?? undefined}
     onDraftChange={changeCalendarDraft} />;
 }
 
