@@ -71,7 +71,7 @@ export function LoginForm({
           </Link>
         </p>
         <p className="auth-guest">
-          <Link href="/home" className="auth-guest-link" onClick={demo.signOut}>
+          <Link href="/home" className="auth-guest-link" onClick={async event => { event.preventDefault(); if (await demo.signOut()) router.push("/home"); }}>
             Continue as guest
           </Link>
         </p>

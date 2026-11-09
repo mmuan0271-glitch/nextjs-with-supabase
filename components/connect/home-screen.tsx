@@ -4,7 +4,6 @@ import {
   BookOpen,
   BriefcaseBusiness,
   CalendarDays,
-  ChevronDown,
   CircleCheck,
   MapPin,
   Palette,
@@ -99,33 +98,32 @@ export function HomeScreen({
             <div className={styles.sectionIntro}>
               <p className={styles.sectionEyebrow}>Made for your next chapter</p>
               <h2 id="categories-heading">What would you like to explore?</h2>
-              <p>Start with what matters to you. Select a card to explore its topics.</p>
+              <p>Start with what matters to you. Select a category to browse matching programs.</p>
             </div>
             <div className={styles.categoryGrid}>
               {categories.map(category => {
                 const Icon = category.icon;
                 return (
-                  <details key={category.id} className={styles.categoryCard} name="home-categories" id={category.id}>
-                    <summary className={styles.cardSummary}>
+                  <Link key={category.id} className={styles.categoryCard} id={category.id}
+                    href={`/programs?category=${category.id}`} aria-label={`Browse ${category.name}`}>
+                    <div className={styles.cardSummary}>
                       <span className={styles.categoryIcon}><Icon size={26} strokeWidth={1.65} aria-hidden="true" /></span>
                       <span className={styles.cardCopy}>
                         <span className={styles.cardTitle}>{category.name}</span>
                         <span className={styles.cardDescription}>{category.summary}</span>
                       </span>
-                      <span className={styles.cardAction}>Explore {category.name.toLowerCase()}<ChevronDown size={19} aria-hidden="true" /></span>
-                    </summary>
-                    <div className={styles.categoryDetails}>
-                      <p className={styles.categoryDescription}>{category.description}</p>
-                      <ul>{category.topics.map(topic => <li key={topic.name}>
-                        <p className={styles.topicName}>{topic.name}</p><p>{topic.description}</p>
-                      </li>)}</ul>
+                      <span className={styles.cardAction}>Browse {category.name.toLowerCase()}<ArrowRight size={19} aria-hidden="true" /></span>
                     </div>
-                  </details>
+                  </Link>
                 );
               })}
             </div>
           </section>
 
+          <nav aria-label="Your ConnectPHL tools" className={styles.tools}>
+            <Link href="/profile">Smart Profile</Link><Link href="/study-groups">Study groups</Link>
+            <Link href="/moderation">Moderator demo</Link>
+          </nav>
           <aside className={styles.planner} aria-labelledby="planner-heading">
             <span className={styles.plannerIcon}><CalendarDays size={28} strokeWidth={1.6} aria-hidden="true" /></span>
             <div className={styles.plannerCopy}>

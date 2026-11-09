@@ -1,5 +1,8 @@
 # Signup agreement in a copy of main
 
+Historical preview notes for the earlier commit described below. For the current
+integrated flow and storage/security limits, see [MVP preview](mvp-preview.md).
+
 This disposable preview branch is based on main `763de2a`. It shows the proposed
 Terms & Privacy panel inside the normal `/auth/sign-up` form, after Confirm
 Password and before Create Account. The checkbox starts unchecked. Reading the

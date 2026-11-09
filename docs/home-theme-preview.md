@@ -1,5 +1,8 @@
 # Homepage following the signup theme
 
+Historical preview notes for the earlier commit described below. For the current
+integrated flow and storage/security limits, see [MVP preview](mvp-preview.md).
+
 This demo builds on `demo/main-app-with-terms` (`4b04c9e`). It changes the normal
 `/home` page in the disposable app copy. Main and production remain unchanged.
 

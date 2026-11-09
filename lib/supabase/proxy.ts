@@ -9,6 +9,10 @@ export async function updateSession(request: NextRequest) {
   // This branch's preview never refreshes a production Auth session or accepts
   // Auth callbacks. Keep this deterministic even if Vercel injects real config.
   if (IS_MAIN_APP_TERMS_DEMO) {
+    const isDemoMutation = path === "/api/demo/profile"
+      || path === "/api/demo/groups" || path.startsWith("/api/demo/groups/")
+      || path === "/api/demo/reports" || path.startsWith("/api/demo/reports/");
+    if (isDemoMutation && request.method === "POST") return supabaseResponse;
     if (!["GET", "HEAD", "OPTIONS"].includes(request.method)) {
       return NextResponse.json({ error: "This preview does not accept account or database writes." },
         { status: 405, headers: { Allow: "GET, HEAD, OPTIONS" } });
