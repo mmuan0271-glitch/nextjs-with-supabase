@@ -9,6 +9,7 @@ import { useState } from "react";
 import type { SensitiveAgreement } from "@/lib/profiles/repository";
 import styles from "./signup-consent-demo.module.css";
 import { accountHref } from "@/lib/auth/journey";
+import { AgreementBody } from "./agreement-body";
 
 export function SupabaseSignUpForm({
   agreement,
@@ -123,7 +124,7 @@ export function SupabaseSignUpForm({
           <section className={styles.agreement} aria-label="Terms and privacy agreement">
             <h2>Terms &amp; Privacy</h2>
             {agreement ? <>
-              <details><summary>{agreement.title} · {agreement.version}</summary><p className="whitespace-pre-wrap">{agreement.body}</p></details>
+              <details><summary>{agreement.title} · {agreement.version}</summary><AgreementBody title={agreement.title} body={agreement.body} /></details>
               <label className={styles.acceptance}><input type="checkbox" name="acceptSensitiveTerms" required checked={accepted} onChange={event => setAccepted(event.target.checked)} />I have read and agree to this sensitive-data agreement.</label>
               <p className={styles.hint}>You’ll confirm the current agreement when saving your private Smart Profile.</p>
             </> : <p role="status">Account creation will open when ConnectPHL publishes its sensitive-data agreement. You can still browse as a guest.</p>}

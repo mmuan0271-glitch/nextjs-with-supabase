@@ -6,20 +6,24 @@ not been changed. The newer Figma Make reference remains unread because its
 website/API requests return CONNECT 403; these changes preserve the approved
 cream/slate theme and do not claim to reproduce that reference.
 
-## Two explicit modes
+## Deployment modes
 
-- Default: fictional preview. The existing sample accounts, programs, calendar,
+- Feature preview/local default: fictional preview. The existing sample accounts, programs, calendar,
   groups and moderation remain available without creating accounts, sending
   emails, or accessing live student data. Production Supabase variables alone
   cannot enable connected actions.
-- Explicit build-time opt-in: `NEXT_PUBLIC_CONNECTPHL_MODE=supabase`, plus the
+- Vercel production always uses real Supabase Auth. The server/browser mode is
+  bound by `next.config.ts`; a stale demo variable cannot disable real accounts.
+- Connected tests outside production explicitly opt in with
+  `NEXT_PUBLIC_CONNECTPHL_MODE=supabase`, plus the
   public Supabase URL and publishable/anon key. Auth forms use Supabase Auth;
   profile, catalog, groups, availability and reports use authenticated server
   actions, per-request clients, and database RLS. Demo mutation endpoints return
   404. A service/admin key is never used for student actions.
 
-Do not merge this branch with the default demo mode as a production release.
-Set the mode only for the intended environment as part of an approved release.
+The production-mode correction prevents simulated Auth in production, but does
+not complete the database/content/consent setup. Follow
+[the production release review](production-release-review.md) before merging.
 Use a separate Supabase project/branch for any connected hosted preview. Never
 point a demonstration account selector at the production database.
 
@@ -65,9 +69,12 @@ Review these additive migrations in order, without dropping existing objects:
 1. `supabase/migrations/202611090001_smart_profile.sql`
 2. `supabase/migrations/202611090002_catalog_and_groups.sql`
 3. `supabase/migrations/202611160001_application_queries.sql`
+4. `supabase/migrations/202611160002_strict_catalog_age.sql`
 
 Migration 003 adds narrow account-access/group-summary projections and atomic
-availability replacement. No migration creates accounts, publishes draft legal
+availability replacement. Migration 004 applies restrictive age guards to raw
+program rows and dependent metadata, including requests from minor or
+unknown-age staff. No migration creates accounts, publishes draft legal
 wording, fabricates guardian approvals, assigns staff, or seeds fake programs.
 Existing-object conflicts roll back and require deliberate reconciliation.
 The migration guard refuses the separate verified-access broker rather than

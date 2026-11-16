@@ -1,0 +1,4 @@
+.document { overflow-wrap:anywhere; font-size:13px; line-height:1.8; color:#425661; }
+.document p { margin-top:12px; white-space:pre-line; }
+.document h3 { margin-top:20px; color:#022f40; font-size:15px; line-height:1.6; font-weight:700; }
+.document > :first-child { margin-top:14px; }

@@ -1,0 +1,100 @@
+{
+  "review_status": "Owner release approval required before publication. No production inserts performed.",
+  "organizations": [
+    {
+      "key": "khan-academy",
+      "name": "Khan Academy",
+      "website_url": "https://www.khanacademy.org/",
+      "id": "a28a295e-f793-57d9-b0fe-f054a4792923"
+    },
+    {
+      "key": "hack-club",
+      "name": "Hack Club",
+      "website_url": "https://hackclub.com/",
+      "id": "f4535424-0aeb-5669-b9a5-14f65d2b3ac0"
+    },
+    {
+      "key": "chrome-music-lab",
+      "name": "Google Creative Lab \u2014 Chrome Music Lab",
+      "website_url": "https://musiclab.chromeexperiments.com/",
+      "id": "cae0ea2d-7411-5780-867e-7689ef3b5f65"
+    }
+  ],
+  "programs": [
+    {
+      "key": "khan-learning",
+      "provider_key": "khan-academy",
+      "category_id": "education",
+      "program_type": "educational_resource",
+      "title": "Khan Academy: learning and practice",
+      "summary": "Explore free, self-paced learning and practice materials from Khan Academy. This is an online resource rather than an enrollment offer or a guaranteed tutoring appointment. Check the provider website for available subjects and account requirements.",
+      "minimum_age": 0,
+      "cost_details": "Free public learning resources. Optional account features follow the provider\u2019s own terms.",
+      "source_url": "https://github.com/Khan/khan-exercises/blob/master/README.md",
+      "application_url": "https://www.khanacademy.org/",
+      "id": "e9f12441-36b1-54ca-9574-2e66a72fd7d8",
+      "maximum_age": null,
+      "minimum_grade": null,
+      "maximum_grade": null,
+      "minimum_gpa": null,
+      "residency_restricted": false,
+      "delivery_mode": "online",
+      "venue_name": null,
+      "venue_zip_code": null,
+      "cost_kind": "free",
+      "cost_amount": 0,
+      "currency": "USD",
+      "application_deadline": null
+    },
+    {
+      "key": "hack-club-workshop-contribution",
+      "provider_key": "hack-club",
+      "category_id": "opportunities",
+      "program_type": "volunteering",
+      "title": "Hack Club: contribute a learning workshop",
+      "summary": "Help an open-source youth learning community by contributing a coding workshop or improvements. Read Hack Club\u2019s contribution guidelines before submitting a pull request. This is self-directed community volunteering, not a paid job, formal internship, or promise of school service-hour credit.",
+      "minimum_age": 13,
+      "cost_details": "No participation fee for contributing to the public project. A GitHub account is required for a pull request; GitHub requires users to be at least 13.",
+      "source_url": "https://github.com/hackclub/hackclub/blob/main/README.md",
+      "application_url": "https://github.com/hackclub/hackclub/blob/main/CONTRIBUTING.md",
+      "id": "5f7512f3-c2f3-57b9-9cbf-f145ab386631",
+      "maximum_age": null,
+      "minimum_grade": null,
+      "maximum_grade": null,
+      "minimum_gpa": null,
+      "residency_restricted": false,
+      "delivery_mode": "online",
+      "venue_name": null,
+      "venue_zip_code": null,
+      "cost_kind": "free",
+      "cost_amount": 0,
+      "currency": "USD",
+      "application_deadline": null
+    },
+    {
+      "key": "chrome-music-experiments",
+      "provider_key": "chrome-music-lab",
+      "category_id": "activities",
+      "program_type": "music",
+      "title": "Chrome Music Lab: music experiments",
+      "summary": "Try hands-on music experiments in your browser and explore creative music projects. This is a self-directed online activity, with no fixed meeting session or enrollment deadline supplied in the catalog. Check the provider website for browser and device requirements.",
+      "minimum_age": 0,
+      "cost_details": "Free public music experiments and open-source educational materials.",
+      "source_url": "https://github.com/googlecreativelab/chrome-music-lab/blob/master/README.md",
+      "application_url": "https://musiclab.chromeexperiments.com/",
+      "id": "446ebe95-695d-5783-90a9-0c529f29c3ab",
+      "maximum_age": null,
+      "minimum_grade": null,
+      "maximum_grade": null,
+      "minimum_gpa": null,
+      "residency_restricted": false,
+      "delivery_mode": "online",
+      "venue_name": null,
+      "venue_zip_code": null,
+      "cost_kind": "free",
+      "cost_amount": 0,
+      "currency": "USD",
+      "application_deadline": null
+    }
+  ]
+}

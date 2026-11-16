@@ -16,6 +16,7 @@ import { ProgramTabs } from "./program-tabs";
 import { RememberCategory } from "./journey-navigation";
 import styles from "./study-groups.module.css";
 import { accountHref } from "@/lib/auth/journey";
+import { AgreementBody } from "./agreement-body";
 
 export function ConnectedFrame({ children }: { children: ReactNode }) {
   return <div className={styles.page}><div className={styles.frame}>
@@ -63,7 +64,7 @@ export async function ConnectedProfile({ returnTo, edit }: { returnTo?: JourneyR
       </div>
       <div className={styles.field}><label htmlFor="profile-zip">Five-digit ZIP code</label><input id="profile-zip" name="zipCode" type="text" inputMode="numeric" autoComplete="postal-code" required pattern="[0-9]{5}" minLength={5} maxLength={5} defaultValue={profile?.zipCode} /></div>
       <p className={styles.note}>Students under 13 need verified guardian approval before a profile can be saved. You can always browse as a guest.</p>
-      <details className={styles.card}><summary>{agreement.title} · {agreement.version}</summary><p className="whitespace-pre-wrap">{agreement.body}</p></details>
+      <details className={styles.card}><summary>{agreement.title} · {agreement.version}</summary><AgreementBody title={agreement.title} body={agreement.body} /></details>
       <input type="hidden" name="agreementId" value={agreement.id} />
       <label className="flex items-start gap-3 text-sm leading-6"><input name="acceptSensitiveTerms" type="checkbox" required className="mt-1 h-5 w-5 shrink-0" />I have read and explicitly accept this sensitive-data agreement.</label>
     </ConnectedForm> : <p className={styles.note} role="status">Profile setup will open when ConnectPHL publishes its sensitive-data agreement. You can continue browsing without a profile.</p>)}
@@ -84,7 +85,7 @@ function SafeExternalLink({ href, children }: { href: string; children: ReactNod
 }
 function ProgramFacts({ program: p }: { program: ProgramRecord }) {
   return <><dl className={styles.list}><div><dt>Cost</dt><dd>{p.cost_kind === "free" ? "Free" : `$${p.cost_amount}`} · {p.cost_details}</dd></div>
-    <div><dt>Age</dt><dd>{p.minimum_age}{p.maximum_age === null ? "+" : `–${p.maximum_age}`}</dd></div>
+    <div><dt>Age</dt><dd>{p.minimum_age === 0 && p.maximum_age === null ? "No minimum listed for public materials" : `${p.minimum_age}${p.maximum_age === null ? "+" : `–${p.maximum_age}`}`}</dd></div>
     <div><dt>Grade</dt><dd>{p.minimum_grade ?? "Any"}{p.maximum_grade === null ? "" : `–${p.maximum_grade}`}</dd></div>
     {p.minimum_gpa !== null && <div><dt>Minimum GPA</dt><dd>{p.minimum_gpa}</dd></div>}
     <div><dt>Deadline</dt><dd>{date(p.application_deadline)}</dd></div>
@@ -114,7 +115,7 @@ export async function ConnectedPrograms({ category, id }: { category: JourneyCat
     {!programs.length && <section className={styles.card}><h2>No published programs match yet.</h2><p>Try another category or check back as reviewed programs are added.</p><Link className={styles.link} href={profileHref(`/programs?category=${selected}`)}>Review your matching profile</Link></section>}
     <div className={styles.grid}>{programs.map(p => <article className={styles.card} key={p.program_id}>
       {!id && <h3><Link href={`/programs/${p.program_id}`}>{p.title}</Link></h3>}<p>{p.organization_name} · {p.program_type.replaceAll("_", " ")}</p><p>{p.summary}</p><ProgramFacts program={p} />
-      {id ? <><SafeExternalLink href={p.source_url}>Read provider information</SafeExternalLink>{p.application_url && <SafeExternalLink href={p.application_url}>Apply on the provider’s website</SafeExternalLink>}
+      {id ? <><SafeExternalLink href={p.source_url}>Read provider information</SafeExternalLink>{p.application_url && <SafeExternalLink href={p.application_url}>Visit program website</SafeExternalLink>}
         {canReport && actor ? <Report action={reportAction.bind(null, actor.id, { programId: p.program_id })} /> : <p><Link className={styles.link} href={profileHref(`/programs/${p.program_id}`)}>Set up your profile</Link> to report a concern.</p>}</> : <Link className={styles.link} href={`/programs/${p.program_id}`}>View details</Link>}
     </article>)}</div>
     {selected === "education" && <Link className={styles.link} href="/study-groups">Learn together in a study group</Link>}
@@ -191,7 +192,7 @@ export async function ConnectedTerms() {
   let agreement;
   try { agreement = await loadSensitiveAgreement(await createClient()); }
   catch (error) { return <Unavailable error={error} />; }
-  return <ConnectedFrame><h1>Terms &amp; privacy</h1>{agreement ? <article className={styles.card}><h2>{agreement.title}</h2><p>Version {agreement.version}</p><div className="whitespace-pre-wrap">{agreement.body}</div></article> : <p className={styles.note}>ConnectPHL has not published its sensitive-data agreement yet. Profile setup will remain unavailable until it is published. You can still browse as a guest.</p>}<Link className={styles.link} href="/profile">Back to Smart Profile</Link></ConnectedFrame>;
+  return <ConnectedFrame><h1>Terms &amp; privacy</h1>{agreement ? <article className={styles.card}><h2>{agreement.title}</h2><p>Version {agreement.version}</p><AgreementBody title={agreement.title} body={agreement.body} /></article> : <p className={styles.note}>ConnectPHL has not published its sensitive-data agreement yet. Profile setup will remain unavailable until it is published. You can still browse as a guest.</p>}<Link className={styles.link} href="/profile">Back to Smart Profile</Link></ConnectedFrame>;
 }
 
 export async function ConnectedPlanner() {
