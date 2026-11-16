@@ -1,22 +1,33 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import type { ActionResult } from "@/lib/mvp/actions";
 import styles from "./study-groups.module.css";
 import { AvailabilityPlanner } from "./availability-planner";
 import { useJourney } from "./journey-navigation";
+import Link from "next/link";
 
 export type ConnectedAction = (form: FormData) => Promise<ActionResult>;
 
-export function ConnectedForm({ action, label, children, once = false }: {
-  action: ConnectedAction; label: string; children?: ReactNode; once?: boolean;
+export function ConnectedForm({ action, label, children, once = false, successHref }: {
+  action: ConnectedAction; label: string; children?: ReactNode; once?: boolean; successHref?: string;
 }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [ready, setReady] = useState(false);
   const [result, setResult] = useState<ActionResult | null>(null);
+  const [slow, setSlow] = useState(false);
+  const active = useRef(false);
+  const error = useRef<HTMLParagraphElement>(null);
   useEffect(() => setReady(true), []);
+  useEffect(() => { active.current = true; return () => { active.current = false; }; }, []);
+  useEffect(() => {
+    if (!busy) { setSlow(false); return; }
+    const timer = setTimeout(() => setSlow(true), 12000);
+    return () => clearTimeout(timer);
+  }, [busy]);
+  useEffect(() => { if (result && !result.ok) error.current?.focus(); }, [result]);
   return <form method="post" className={styles.form} aria-busy={busy} onSubmit={async event => {
     event.preventDefault();
     if (!ready || busy || once && result?.ok) return;
@@ -32,15 +43,17 @@ export function ConnectedForm({ action, label, children, once = false }: {
       }
       const next = await action(form);
       setResult(next);
-      if (next.ok) {
+      if (next.ok && active.current) {
         if (next.groupId) router.push(`/study-groups/${next.groupId}`);
+        else if (successHref) router.replace(successHref);
         router.refresh();
       }
-    } catch { setResult({ ok: false, message: "We couldn’t complete that action. Check your connection and try again." }); }
+    } catch { setResult({ ok: false, message: "We couldn’t confirm that change. Check this page after reloading before submitting again." }); }
     finally { setBusy(false); }
   }}>
     <fieldset disabled={!ready || busy || once && !!result?.ok} className="grid min-w-0 gap-4">{children}</fieldset>
-    {result && <p className={result.ok ? styles.success : styles.error} role={result.ok ? "status" : "alert"}>{result.message}</p>}
+    {result && <p ref={error} tabIndex={-1} className={result.ok ? styles.success : styles.error} role={result.ok ? "status" : "alert"}>{result.message}</p>}
+    {slow && <p className={styles.note} role="status">This is taking longer than expected. You can <Link className={styles.link} href="/home">return Home</Link>. Check this page before submitting again.</p>}
     <button className={styles.button} type="submit" disabled={!ready || busy || once && !!result?.ok}>{busy ? "Saving…" : once && result?.ok ? "Sent" : label}</button>
     <noscript><p>Enable JavaScript to save changes. You can still browse programs without an account.</p></noscript>
   </form>;

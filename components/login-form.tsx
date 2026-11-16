@@ -7,15 +7,17 @@ import { IS_MAIN_APP_TERMS_DEMO, SAMPLE_EMAIL, SAMPLE_PASSWORD } from "@/lib/mai
 import { SupabaseLoginForm } from "./connect/supabase-login-form";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { accountHref } from "@/lib/auth/journey";
 
 export function LoginForm({ nextHref, ...props }: React.ComponentPropsWithoutRef<"div"> & { nextHref?: string }) {
-  return IS_MAIN_APP_TERMS_DEMO ? <DemoLoginForm {...props} /> : <SupabaseLoginForm nextHref={nextHref} {...props} />;
+  return IS_MAIN_APP_TERMS_DEMO ? <DemoLoginForm nextHref={nextHref} {...props} /> : <SupabaseLoginForm nextHref={nextHref} {...props} />;
 }
 
 function DemoLoginForm({
+  nextHref = "/home",
   className,
   ...props
-}: React.ComponentPropsWithoutRef<"div">) {
+}: React.ComponentPropsWithoutRef<"div"> & { nextHref?: string }) {
   const demo = useMainAppDemo();
   const router = useRouter();
 
@@ -23,7 +25,7 @@ function DemoLoginForm({
     e.preventDefault();
     if (!demo.ready) return;
     demo.signIn();
-    router.push("/home");
+    router.replace(nextHref);
   };
 
   return (
@@ -71,7 +73,7 @@ function DemoLoginForm({
         </div>
         <p className="auth-switch">
           New to ConnectPHL?{" "}
-          <Link href="/auth/sign-up" className="auth-link">
+          <Link href={accountHref("sign-up", nextHref)} className="auth-link">
             Create Account
           </Link>
         </p>

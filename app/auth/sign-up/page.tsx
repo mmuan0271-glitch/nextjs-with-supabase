@@ -4,19 +4,22 @@ import { Suspense } from "react";
 import { IS_MAIN_APP_TERMS_DEMO } from "@/lib/main-app-demo";
 import { createClient } from "@/lib/supabase/server";
 import { loadSensitiveAgreement } from "@/lib/profiles/repository";
+import { accountHref, signupDestination } from "@/lib/auth/journey";
 
-async function Signup() {
-  if (IS_MAIN_APP_TERMS_DEMO) return <SignUpForm />;
+type Query = Promise<{ next?: string | string[] }>;
+async function Signup({ searchParams }: { searchParams: Query }) {
+  const query = await searchParams;
+  const nextHref = signupDestination(typeof query.next === "string" ? query.next : undefined);
   let agreement = null;
-  try { agreement = await loadSensitiveAgreement(await createClient()); } catch { /* Keep guest access available. */ }
-  return <SignUpForm agreement={agreement} />;
+  if (!IS_MAIN_APP_TERMS_DEMO) {
+    try { agreement = await loadSensitiveAgreement(await createClient()); } catch { /* Keep guest access available. */ }
+  }
+  return <AuthFrame backHref={accountHref("login", nextHref)}><SignUpForm agreement={agreement} nextHref={nextHref} /></AuthFrame>;
 }
-export default function Page() {
+export default function Page({ searchParams }: { searchParams: Query }) {
   return (
     <EntryScreen contentId="signup-content">
-      <AuthFrame>
-        <Suspense fallback={<p>Loading account creation…</p>}><Signup /></Suspense>
-      </AuthFrame>
+      <Suspense fallback={<p className="p-6">Loading account creation…</p>}><Signup searchParams={searchParams} /></Suspense>
     </EntryScreen>
   );
 }

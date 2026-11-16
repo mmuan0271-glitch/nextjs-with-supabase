@@ -2,11 +2,12 @@
 import {useState} from "react";
 import {useRouter} from "next/navigation";
 import styles from "./study-groups.module.css";
+import {previewRequest} from "@/lib/preview-request";
 
 export function StudyGroupAction({action,groupId,label,secondary=false}:{action:"join"|"leave"|"close";groupId:string;label:string;secondary?:boolean}){
  const router=useRouter(),[busy,setBusy]=useState(false),[error,setError]=useState("");
  return <div><button type="button" className={`${styles.button} ${secondary?styles.secondary:""}`} disabled={busy} onClick={async()=>{
-  setBusy(true);setError("");try{const response=await fetch("/api/demo/groups",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action,groupId})});const result=await response.json();if(!response.ok)throw new Error(result.error||"Please try again.");router.refresh();}catch(e){setError(e instanceof Error?e.message:"Please try again.");}finally{setBusy(false);}
+  setBusy(true);setError("");try{const {response,result}=await previewRequest("/api/demo/groups",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action,groupId})});if(!response.ok)throw new Error(result.error||"Please try again.");router.refresh();}catch(e){setError(e instanceof Error?e.message:"Please try again.");}finally{setBusy(false);}
  }}>{busy?"Updating…":label}</button>{error&&<p className={styles.error} role="alert">{error}</p>}</div>;
 }
 
@@ -15,10 +16,11 @@ export function CreateStudyGroupForm({grade}:{grade:number}){
  const [mode,setMode]=useState("online");
  return <form className={styles.form} method="post" onSubmit={async event=>{
   event.preventDefault();if(busy)return;setBusy(true);setError("");
+  const startedAt=window.location.pathname+window.location.search;
   const data=new FormData(event.currentTarget);const localTime=String(data.get("meetingAt"));
   try{const date=new Date(localTime);if(Number.isNaN(date.valueOf()))throw new Error("Choose a future meeting time.");
    const body={action:"create",title:data.get("title"),subject:data.get("subject"),gradeMin:Number(data.get("gradeMin")),gradeMax:Number(data.get("gradeMax")),meetingAt:date.toISOString(),durationMinutes:Number(data.get("durationMinutes")),deliveryMode:data.get("deliveryMode"),maxMembers:Number(data.get("maxMembers")),locationDetails:data.get("locationDetails"),meetingUrl:data.get("meetingUrl")};
-   const response=await fetch("/api/demo/groups",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});const result=await response.json();if(!response.ok)throw new Error(result.error||"The sample group could not be created.");router.push(`/study-groups/${result.groupId}`);router.refresh();
+   const {response,result}=await previewRequest("/api/demo/groups",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});if(!response.ok)throw new Error(result.error||"The sample group could not be created.");if(!result.groupId||!/^[a-zA-Z0-9-]{1,80}$/.test(result.groupId))throw new Error("We couldn’t confirm the saved group. Check the study group list before trying again.");if(window.location.pathname+window.location.search===startedAt)router.push(`/study-groups/${result.groupId}`);router.refresh();
   }catch(e){setError(e instanceof Error?e.message:"Please try again.");}finally{setBusy(false);}
  }}>
   <p className={styles.note}>Use fictional details only. Do not enter a student’s home address, school, personal email, or a real private meeting link. New groups wait for sample moderator approval.</p>

@@ -11,15 +11,17 @@ import styles from "@/components/connect/signup-consent-demo.module.css";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { accountHref } from "@/lib/auth/journey";
 
-export function SignUpForm({ agreement, ...props }: React.ComponentPropsWithoutRef<"div"> & { agreement?: SensitiveAgreement | null }) {
-  return IS_MAIN_APP_TERMS_DEMO ? <DemoSignUpForm {...props} /> : <SupabaseSignUpForm agreement={agreement ?? null} {...props} />;
+export function SignUpForm({ agreement, nextHref = "/profile", ...props }: React.ComponentPropsWithoutRef<"div"> & { agreement?: SensitiveAgreement | null; nextHref?: string }) {
+  return IS_MAIN_APP_TERMS_DEMO ? <DemoSignUpForm nextHref={nextHref} {...props} /> : <SupabaseSignUpForm agreement={agreement ?? null} nextHref={nextHref} {...props} />;
 }
 
 function DemoSignUpForm({
+  nextHref,
   className,
   ...props
-}: React.ComponentPropsWithoutRef<"div">) {
+}: React.ComponentPropsWithoutRef<"div"> & { nextHref: string }) {
   const demo = useMainAppDemo();
   const [error, setError] = useState<string | null>(null);
   const router = useRouter();
@@ -34,7 +36,7 @@ function DemoSignUpForm({
       return;
     }
     demo.createAccount();
-    router.push("/auth/sign-up-success");
+    router.replace(`/auth/sign-up-success?${new URLSearchParams({ next: nextHref })}`);
   };
 
   return (
@@ -88,7 +90,7 @@ function DemoSignUpForm({
           <section className={styles.agreement} aria-labelledby="signup-agreement-title">
             <h2 id="signup-agreement-title"><ShieldCheck size={19} aria-hidden="true" />Terms &amp; Privacy Agreement</h2>
             <p>Your age, grade, and ZIP code would help us find programs that fit you. Learn how your information would be used and protected.</p>
-            <Link href="/terms?from=signup" className={styles.readLink}>Read Terms &amp; Privacy</Link>
+            <Link href={`/terms?${new URLSearchParams({ from: "signup", next: nextHref })}`} className={styles.readLink}>Read Terms &amp; Privacy</Link>
             <label className={styles.acceptance} htmlFor="signup-accept-terms">
               <input id="signup-accept-terms" type="checkbox" disabled={!demo.ready}
                 checked={demo.accepted} aria-required="true" aria-invalid={!!error}
@@ -109,7 +111,7 @@ function DemoSignUpForm({
         </div>
         <p className="auth-switch">
           Already have an account?{" "}
-          <Link href="/auth/login" className="auth-link">
+          <Link href={accountHref("login", nextHref)} className="auth-link">
             Sign In
           </Link>
         </p>

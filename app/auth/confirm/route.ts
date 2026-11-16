@@ -1,4 +1,5 @@
-import { getAuthErrorPath, getSafeRedirectPath } from "@/lib/auth/redirect";
+import { getAuthErrorPath } from "@/lib/auth/redirect";
+import { callbackDestination } from "@/lib/auth/journey";
 import { createClient } from "@/lib/supabase/server";
 import { type EmailOtpType } from "@supabase/supabase-js";
 import { NextResponse, type NextRequest } from "next/server";
@@ -16,10 +17,7 @@ export async function GET(request: NextRequest) {
   const url = new URL(request.url);
   const tokenHash = url.searchParams.get("token_hash");
   const type = url.searchParams.get("type");
-  const next = getSafeRedirectPath(
-    url.searchParams.get("next"),
-    type === "recovery" ? "/auth/update-password" : "/home",
-  );
+  const next = callbackDestination(url.searchParams.get("next") ?? (type === "recovery" ? "/auth/update-password" : "/home"));
   let destination = getAuthErrorPath(
     "This confirmation link is missing or has expired. Please request a new link.",
   );

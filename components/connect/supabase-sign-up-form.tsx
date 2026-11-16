@@ -8,12 +8,14 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import type { SensitiveAgreement } from "@/lib/profiles/repository";
 import styles from "./signup-consent-demo.module.css";
+import { accountHref } from "@/lib/auth/journey";
 
 export function SupabaseSignUpForm({
   agreement,
+  nextHref = "/profile",
   className,
   ...props
-}: React.ComponentPropsWithoutRef<"div"> & { agreement: SensitiveAgreement | null }) {
+}: React.ComponentPropsWithoutRef<"div"> & { agreement: SensitiveAgreement | null; nextHref?: string }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [repeatPassword, setRepeatPassword] = useState("");
@@ -53,15 +55,15 @@ export function SupabaseSignUpForm({
         email: email.trim(),
         password,
         options: {
-          emailRedirectTo: `${window.location.origin}/auth/callback?next=/profile`,
+          emailRedirectTo: `${window.location.origin}/auth/callback?${new URLSearchParams({ next: nextHref })}`,
         },
       });
       if (error) throw error;
       if (data.session) {
-        router.push("/profile");
+        router.replace(nextHref);
         router.refresh();
       } else {
-        router.push("/auth/sign-up-success");
+        router.replace(`/auth/sign-up-success?${new URLSearchParams({ next: nextHref })}`);
       }
     } catch (error: unknown) {
       setError(error instanceof Error ? error.message : "An error occurred");
@@ -76,7 +78,7 @@ export function SupabaseSignUpForm({
       <p className="auth-intro">
         Join ConnectPHL and discover what’s possible.
       </p>
-      <p className="auth-demo-note">After confirming your email, complete your Smart Profile and read the sensitive-data agreement. <Link href="/terms" className="auth-link">Terms &amp; Privacy</Link></p>
+      <p className="auth-demo-note">After confirming your email, complete your Smart Profile and read the sensitive-data agreement. <Link href="/terms?from=signup" target="_blank" rel="noreferrer" className="auth-link" aria-label="Terms & Privacy, opens in a new tab">Terms &amp; Privacy</Link></p>
       <form method="post" onSubmit={handleSignUp} aria-busy={isLoading}>
         <div className="auth-fields">
           <div className="auth-field">
@@ -137,7 +139,7 @@ export function SupabaseSignUpForm({
         </div>
         <p className="auth-switch">
           Already have an account?{" "}
-          <Link href="/auth/login" className="auth-link">
+          <Link href={accountHref("login", nextHref)} className="auth-link">
             Sign In
           </Link>
         </p>

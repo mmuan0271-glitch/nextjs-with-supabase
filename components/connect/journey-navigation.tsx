@@ -6,6 +6,7 @@ import { createContext, useContext, useEffect, useState, Suspense, type ReactNod
 import { CalendarDays, Compass, House, UserRound, UsersRound } from "lucide-react";
 import { profileHref, type JourneyCategory } from "@/lib/journey";
 import styles from "./journey-navigation.module.css";
+import { JourneyGuide } from "./journey-guide";
 
 const JourneyContext = createContext<{
   category: JourneyCategory; setCategory: (category: JourneyCategory) => void;
@@ -51,7 +52,7 @@ export function JourneyShell({ children }: { children: ReactNode }) {
   return <JourneyContext.Provider value={{ category, setCategory }}>
     <div className={styles.shell}>
       <Suspense fallback={null}><MainNavigation /></Suspense>
-      <div className={styles.content}>{children}</div>
+      <div className={styles.content}><Suspense fallback={null}><JourneyGuide category={category} /></Suspense>{children}</div>
     </div>
   </JourneyContext.Provider>;
 }

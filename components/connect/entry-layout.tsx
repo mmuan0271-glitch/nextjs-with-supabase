@@ -37,9 +37,11 @@ export function LearningIllustration({
 export function AuthFrame({
   children,
   showBackLink = true,
+  backHref = "/auth/login",
 }: {
   children: React.ReactNode;
   showBackLink?: boolean;
+  backHref?: string;
 }) {
   return (
     <section className="entry-account">
@@ -52,7 +54,7 @@ export function AuthFrame({
       </div>
       <div className="account-content">
         {showBackLink && (
-          <Link href="/auth/login" className="auth-back">
+          <Link href={backHref} className="auth-back">
             <ArrowLeft size={18} aria-hidden="true" /> Back to sign in
           </Link>
         )}

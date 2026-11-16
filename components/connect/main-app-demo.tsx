@@ -11,6 +11,8 @@ import accountStyles from "./home-screen.module.css";
 import { useJourney } from "./journey-navigation";
 import { profileHref } from "@/lib/journey";
 import { IS_MAIN_APP_TERMS_DEMO } from "@/lib/main-app-demo";
+import { accountHref } from "@/lib/auth/journey";
+import { previewRequest } from "@/lib/preview-request";
 
 type DemoState = {
   ready: boolean;
@@ -40,10 +42,12 @@ export function MainAppDemoProvider({ children }: { children: ReactNode }) {
   const [sessionError, setSessionError] = useState("");
   useEffect(() => { setReady(true); }, []);
   const signOut = async () => {
+    const startedAt = window.location.pathname + window.location.search;
     try {
-      const response = await fetch("/api/demo/profile", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "clear" }) });
+      const { response } = await previewRequest("/api/demo/profile", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "clear" }) });
       if (!response.ok) throw new Error("Your sample profile could not be cleared. Please try again.");
-      setSignedIn(false); setAccepted(false); setSessionError(""); router.refresh(); return true;
+      setSignedIn(false); setAccepted(false); setSessionError(""); router.refresh();
+      return window.location.pathname + window.location.search === startedAt;
     } catch (error) { setSessionError(error instanceof Error ? error.message : "Please try again."); return false; }
   };
   return (
@@ -69,7 +73,7 @@ export function MainAppDemoProvider({ children }: { children: ReactNode }) {
           </div>
         </details>
       </aside>}
-      {sessionError && <p className="auth-error" role="alert">{sessionError}</p>}
+      {sessionError && <p className="auth-error" role="alert">{sessionError} <Link href="/home">Browse with the current profile</Link></p>}
       {children}
     </MainAppDemoContext.Provider>
   );
@@ -98,20 +102,20 @@ export function MainAppDemoPlanner() {
     onDraftChange={changeCalendarDraft} />;
 }
 
-export function MainAppDemoSignupSuccess() {
+export function MainAppDemoSignupSuccess({ nextHref = "/profile" }: { nextHref?: string }) {
   const { signedIn, accepted, signOut } = useMainAppDemo();
   const router = useRouter();
   return (
     <EntryScreen contentId="signup-complete">
-      <AuthFrame>
+      <AuthFrame backHref={accountHref("login", nextHref)}>
         <h1 className="auth-heading">{signedIn && accepted ? "You’re ready to explore." : "Try creating an account."}</h1>
         <p className="auth-intro">{signedIn && accepted
           ? "Your sample account is ready and your agreement choice is recorded for this preview session."
           : "Return to Create Account to preview the agreement and checkbox."}</p>
         <p className={styles.note}>No real account was created and no email was sent. Reloading clears the sample sign-in and agreement choice.</p>
         <div className={styles.actions}>
-          {signedIn && accepted && <Link href="/profile" className="auth-primary">Set up Smart Profile</Link>}
-          <Link href={signedIn && accepted ? "/home" : "/auth/sign-up"} className="auth-guest-link">{signedIn && accepted ? "Choose a category" : "Back to Create Account"}</Link>
+          {signedIn && accepted && <Link href={nextHref} className="auth-primary">Set up Smart Profile</Link>}
+          <Link href={signedIn && accepted ? "/home" : accountHref("sign-up", nextHref)} className="auth-guest-link">{signedIn && accepted ? "Choose a category" : "Back to Create Account"}</Link>
           <Link href="/home" className="auth-guest-link" onClick={async event => { event.preventDefault(); if (await signOut()) router.push("/home"); }}>Continue as guest</Link>
         </div>
       </AuthFrame>

@@ -11,6 +11,7 @@ import { CATEGORY_LABELS, profileHref, type JourneyReturn } from "@/lib/journey"
 import { useMainAppDemo } from "./main-app-demo";
 import { useJourney } from "./journey-navigation";
 import styles from "./profile-setup.module.css";
+import { previewRequest } from "@/lib/preview-request";
 
 export function ProfileSetup({ initialProfile, returnTo, startEditing = false }: {
   initialProfile?: DemoPersona; returnTo?: JourneyReturn; startEditing?: boolean;
@@ -32,15 +33,15 @@ export function ProfileSetup({ initialProfile, returnTo, startEditing = false }:
 
   async function send(clear = false) {
     if (busy || !demo.ready) return;
+    const startedAt = window.location.pathname + window.location.search;
     setError(""); setBusy(true);
     try {
-      const response = await fetch("/api/demo/profile", { method: "POST", headers: { "Content-Type": "application/json" },
+      const { response, result } = await previewRequest("/api/demo/profile", { method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify(clear ? { action: "clear" } : { presetId: selected, accepted, agreementVersion: DEMO_AGREEMENT_VERSION }) });
-      const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Your sample profile could not be updated.");
       setSaved(result.profile ?? undefined); setEditing(clear); if (clear) setAccepted(false);
       if (!clear) demo.signIn();
-      router.replace(profileHref(returnTo?.href), { scroll: false });
+      if (window.location.pathname + window.location.search === startedAt) router.replace(profileHref(returnTo?.href), { scroll: false });
       router.refresh();
     } catch (e) { setError(e instanceof Error ? e.message : "Please try again."); }
     finally { setBusy(false); }

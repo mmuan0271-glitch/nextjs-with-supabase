@@ -6,6 +6,7 @@ import { PasswordField } from "@/components/connect/password-field";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { accountHref } from "@/lib/auth/journey";
 
 export function SupabaseLoginForm({
   nextHref = "/home",
@@ -35,7 +36,7 @@ export function SupabaseLoginForm({
       if (!data.session) {
         throw new Error("Sign-in could not be completed. Please try again.");
       }
-      router.push(nextHref);
+      router.replace(nextHref);
       router.refresh();
     } catch (error: unknown) {
       setError(error instanceof Error ? error.message : "An error occurred");
@@ -94,7 +95,7 @@ export function SupabaseLoginForm({
         </div>
         <p className="auth-switch">
           New to ConnectPHL?{" "}
-          <Link href="/auth/sign-up" className="auth-link">
+          <Link href={accountHref("sign-up", nextHref)} className="auth-link">
             Create Account
           </Link>
         </p>

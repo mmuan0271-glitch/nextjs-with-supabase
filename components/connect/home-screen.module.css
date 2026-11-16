@@ -177,3 +177,4 @@
 .categories { scroll-margin-top: 95px; }
 .categoryCard { display: block; }
 @media (max-width: 760px) { .tools { grid-template-columns: minmax(0,1fr); gap: 14px; } .tools a { gap: 13px; padding: 18px; } .tools strong { font-size: 18px; } .categories { scroll-margin-top: 24px; } .city { margin-top: 6px; } }
+.categories { scroll-margin-top:90px; }

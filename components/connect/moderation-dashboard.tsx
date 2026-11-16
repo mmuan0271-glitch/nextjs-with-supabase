@@ -7,6 +7,7 @@ import { ArrowLeft, ShieldCheck } from "lucide-react";
 import type { DemoGroup, DemoReport } from "@/lib/demo-groups";
 import { BrandLogo } from "./entry-layout";
 import styles from "./moderation-dashboard.module.css";
+import { previewRequest } from "@/lib/preview-request";
 
 type ReportStatus = "open" | "reviewing" | "resolved" | "dismissed";
 
@@ -35,11 +36,10 @@ export function ModerationDashboard({ groups, reports }: { groups: DemoGroup[]; 
     setError(null);
     setNotice("");
     try {
-      const response = await fetch(path, {
+      const { response, result: data } = await previewRequest(path, {
         method: "POST", headers: { "Content-Type": "application/json" },
         credentials: "same-origin", body: JSON.stringify(input),
       });
-      const data = await response.json();
       if (!response.ok || !data.ok) throw new Error(data.error || "The update could not be saved. Please try again.");
       setNotice(message);
       router.refresh();

@@ -15,6 +15,7 @@ import { ConnectedForm, ConnectedGroupFields, ConnectedPlannerForm, type Connect
 import { ProgramTabs } from "./program-tabs";
 import { RememberCategory } from "./journey-navigation";
 import styles from "./study-groups.module.css";
+import { accountHref } from "@/lib/auth/journey";
 
 export function ConnectedFrame({ children }: { children: ReactNode }) {
   return <div className={styles.page}><div className={styles.frame}>
@@ -32,21 +33,30 @@ function Unavailable({ error }: { error: unknown }) {
 }
 function ProfileGate({ signedIn, next }: { signedIn: boolean; next: string }) {
   return <ConnectedFrame><h1>{signedIn ? "Set up your Smart Profile." : "Your next step starts here."}</h1><p className={styles.intro}>A private Smart Profile is needed to create or join study groups. Browsing Education, Opportunities, and Activities stays free.</p><div className={styles.actions}>
-    <Link className={styles.button} href={signedIn ? profileHref(next) : `/auth/login?next=${encodeURIComponent(profileHref(next))}`}>{signedIn ? "Set up Smart Profile" : "Sign in"}</Link>
-    {!signedIn && <Link className={styles.link} href="/auth/sign-up">Create account</Link>}
+    <Link className={styles.button} href={signedIn ? profileHref(next, true) : accountHref("login", profileHref(next))}>{signedIn ? "Review Smart Profile" : "Sign in"}</Link>
+    {!signedIn && <Link className={styles.link} href={accountHref("sign-up", profileHref(next))}>Create account</Link>}
     <Link className={styles.link} href="/programs?category=education">Browse programs as a guest</Link>
   </div></ConnectedFrame>;
 }
 
 export async function ConnectedProfile({ returnTo, edit }: { returnTo?: JourneyReturn; edit: boolean }) {
-  let state;
-  try { state = await loadSmartProfile(await createClient()); }
+  let state, access;
+  try {
+    const client = await createClient();
+    state = await loadSmartProfile(client);
+    access = await accountAccess(client);
+  }
   catch (error) { return error instanceof ProfileError && error.code === "auth" ? <ProfileGate signedIn={false} next={returnTo?.href ?? "/profile"} /> : <Unavailable error={error} />; }
   const { profile, agreement, userId } = state;
+  const needsReview = !!profile && !access.canUseProfile;
+  const showForm = !profile || edit || needsReview;
+  const canReturn = !returnTo?.href.startsWith("/study-groups") || access.canUseProfile || access.isStaff;
   return <ConnectedFrame><h1>{profile ? "Your Smart Profile." : "Find what fits you."}</h1>
     <p className={styles.intro}>Your age, grade, and five-digit ZIP help match programs to you. Your profile is private. We don’t request GPS or your home address.</p>
+    {needsReview && <p className={styles.note} role="status">Your profile needs a review before joining groups. Read and accept the current agreement below. Students under 13 also need verified guardian approval.</p>}
     {profile && <section className={styles.card}><h2>Saved profile</h2><p>Age {profile.age} · Grade {profile.gradeLevel} · ZIP {profile.zipCode}</p><Link className={styles.link} href={profileHref(returnTo?.href, true)}>Edit profile</Link></section>}
-    {(!profile || edit) && (agreement ? <ConnectedForm action={saveProfileAction.bind(null, userId, profile ? "update" : "create")} label={profile ? "Save profile changes" : "Save Smart Profile"}>
+    {showForm && (agreement ? <ConnectedForm action={saveProfileAction.bind(null, userId, profile ? "update" : "create")} label={profile ? "Save profile changes" : "Save Smart Profile"} successHref={profileHref(returnTo?.href)}>
+      <p className={styles.note}>1. Enter your details. 2. Read and accept the agreement. 3. Save your profile to continue.</p>
       <div className={styles.fields}>
         <div className={styles.field}><label htmlFor="profile-age">Age</label><input id="profile-age" name="age" type="number" required min={1} max={120} defaultValue={profile?.age} /></div>
         <div className={styles.field}><label htmlFor="profile-grade">Grade</label><select id="profile-grade" name="gradeLevel" required defaultValue={profile?.gradeLevel ?? ""}><option value="" disabled>Choose your grade</option>{Array.from({ length: 12 }, (_, index) => <option key={index} value={index + 1}>Grade {index + 1}</option>)}</select></div>
@@ -57,9 +67,10 @@ export async function ConnectedProfile({ returnTo, edit }: { returnTo?: JourneyR
       <input type="hidden" name="agreementId" value={agreement.id} />
       <label className="flex items-start gap-3 text-sm leading-6"><input name="acceptSensitiveTerms" type="checkbox" required className="mt-1 h-5 w-5 shrink-0" />I have read and explicitly accept this sensitive-data agreement.</label>
     </ConnectedForm> : <p className={styles.note} role="status">Profile setup will open when ConnectPHL publishes its sensitive-data agreement. You can continue browsing without a profile.</p>)}
+    {profile && edit && !needsReview && <Link className={styles.link} href={profileHref(returnTo?.href)}>Cancel profile changes</Link>}
     <section className={styles.card}><h2>Choose your next step</h2><nav className={styles.actions} aria-label="After Smart Profile">
-      {returnTo && <Link className={styles.button} href={returnTo.href}>{returnTo.action}</Link>}
-      <Link className={styles.link} href="/programs?category=education">Explore programs</Link><Link className={styles.link} href="/planner">Plan my week</Link><Link className={styles.link} href="/study-groups">Study groups</Link>
+      {returnTo && canReturn ? <Link className={styles.button} href={returnTo.href}>{returnTo.action}</Link> : <Link className={styles.button} href="/home">Next: choose a category</Link>}
+      <Link className={styles.link} href="/programs?category=education">Explore programs</Link><Link className={styles.link} href="/planner">Plan my week</Link>{(access.canUseProfile || access.isStaff) && <Link className={styles.link} href="/study-groups">Study groups</Link>}
     </nav></section>
     {profile && <details className={styles.card}><summary>Privacy controls</summary><p>Withdraw your consent and remove your Smart Profile. This also closes your groups and leaves your memberships. Your login account and minimal consent/report records remain.</p><ConnectedForm action={withdrawProfileAction.bind(null, userId)} label="Withdraw consent and remove profile"><label className="flex items-start gap-3"><input name="confirmWithdrawal" type="checkbox" required />I want to withdraw consent and remove my profile.</label></ConnectedForm></details>}
   </ConnectedFrame>;

@@ -7,6 +7,7 @@ import { DEMO_AGREEMENT_SECTIONS, DEMO_AGREEMENT_VERSION } from "@/lib/demo-agre
 import styles from "@/components/connect/combined-demo.module.css";
 import { IS_MAIN_APP_TERMS_DEMO } from "@/lib/main-app-demo";
 import { ConnectedTerms } from "@/components/connect/connected-mvp";
+import { accountHref } from "@/lib/auth/journey";
 
 export const metadata: Metadata = { title: `Terms & Privacy · ConnectPHL${IS_MAIN_APP_TERMS_DEMO ? " preview" : ""}` };
 
@@ -15,7 +16,7 @@ async function TermsContent({ searchParams }: { searchParams: Query }) {
   if (!IS_MAIN_APP_TERMS_DEMO) return <ConnectedTerms />;
   const query = await searchParams;
   const routes: Record<string, { href: string; label: string }> = {
-    signup: { href: "/auth/sign-up", label: "Back to Create Account" },
+    signup: { href: accountHref("sign-up", typeof query.next === "string" ? query.next : undefined), label: "Back to Create Account" },
     profile: { href: "/profile", label: "Back to Smart Profile" },
     planner: { href: "/planner", label: "Back to my week" },
     programs: { href: "/programs", label: "Back to programs" },
