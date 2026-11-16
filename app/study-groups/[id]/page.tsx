@@ -8,8 +8,11 @@ import {StudyGroupAction} from "@/components/connect/study-group-controls";
 import {StudyReportForm} from "@/components/connect/study-report-form";
 import styles from "@/components/connect/study-groups.module.css";
 import {profileHref} from "@/lib/journey";
+import {IS_MAIN_APP_TERMS_DEMO} from "@/lib/main-app-demo";
+import {ConnectedGroups} from "@/components/connect/connected-mvp";
 
 async function Group({params}:{params:Promise<{id:string}>}){
+ if(!IS_MAIN_APP_TERMS_DEMO)return <ConnectedGroups id={(await params).id} />;
  const {id}=await params,actor=await getDemoProfile(),workspace=await loadDemoWorkspace();
  const group=workspace.groups.find(g=>g.id===id);if(!group||!canViewGroup(group,actor))notFound();
  const membership=actor?group.members.find(m=>m.userId===actor.user_id&&m.status==="active"):undefined;

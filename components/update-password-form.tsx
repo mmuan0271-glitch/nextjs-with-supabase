@@ -60,7 +60,7 @@ export function UpdatePasswordForm({
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <form onSubmit={handleUpdatePassword} aria-busy={isLoading}>
+          <form method="post" onSubmit={handleUpdatePassword} aria-busy={isLoading}>
             <div className="flex flex-col gap-6">
               <div className="grid gap-2">
                 <Label htmlFor="password">New password</Label>

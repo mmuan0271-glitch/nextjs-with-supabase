@@ -6,10 +6,13 @@ import { loadDemoWorkspace } from "@/lib/demo-groups";
 import { ModerationDashboard } from "@/components/connect/moderation-dashboard";
 import styles from "@/components/connect/moderation-dashboard.module.css";
 import { profileHref } from "@/lib/journey";
+import { IS_MAIN_APP_TERMS_DEMO } from "@/lib/main-app-demo";
+import { ConnectedModeration } from "@/components/connect/connected-mvp";
 
-export const metadata: Metadata = { title: "Moderator preview · ConnectPHL" };
+export const metadata: Metadata = { title: `Moderator${IS_MAIN_APP_TERMS_DEMO ? " preview" : ""} · ConnectPHL` };
 
 async function ModeratorContent() {
+  if (!IS_MAIN_APP_TERMS_DEMO) return <ConnectedModeration />;
   const actor = await getDemoProfile();
   if (actor?.role !== "moderator") return (
     <div className={styles.page}><main className={styles.frame}>

@@ -98,7 +98,9 @@ export async function studyGroupDetails(client: SupabaseClient, id: string, fact
   if (meeting.error) throw databaseError(meeting.error);
   const membership = await owner.client.from("study_group_memberships").select("role,status").eq("group_id", id).eq("user_id", owner.userId).maybeSingle();
   if (membership.error) throw databaseError(membership.error);
-  return {group: group.data, meeting: meeting.data, membership: membership.data};
+  const participants = await owner.client.from("study_group_memberships").select("user_id,role,status").eq("group_id", id).eq("status", "active");
+  if (participants.error) throw databaseError(participants.error);
+  return {group: group.data, meeting: meeting.data, membership: membership.data, participants: participants.data ?? []};
 }
 export async function createStudyGroup(client: SupabaseClient, value: CreateGroupInput, factory?: AuthorizedClientFactory): Promise<string> {
   text(value.title, 3, 120); text(value.subject, 2, 100);
@@ -156,4 +158,24 @@ export async function moderateReport(client: SupabaseClient, reportId: string, s
 }
 export async function withdrawConsent(client: SupabaseClient, factory?: AuthorizedClientFactory) {
   await mutation(client, "withdraw_consent", {}, factory);
+}
+
+export async function saveAvailability(client: SupabaseClient, slots: string[], factory?: AuthorizedClientFactory) {
+  if (!Array.isArray(slots) || slots.length > 105 || slots.some(slot => typeof slot !== "string" || !/^[0-6]:(7|8|9|1[0-9]|2[01])$/.test(slot))) {
+    throw new MvpDataError("Choose valid hours in the weekly grid.", "invalid");
+  }
+  await mutation(client, "replace_availability", { p_slots: [...new Set(slots)] }, factory);
+}
+
+export async function loadAvailability(client: SupabaseClient, factory?: AuthorizedClientFactory): Promise<string[]> {
+  const owner = await authorized(client, factory);
+  const { data, error } = await owner.client.from("student_availability").select("weekday,starts_at,ends_at").eq("user_id", owner.userId);
+  if (error) throw databaseError(error);
+  const slots = new Set<string>();
+  for (const row of data ?? []) for (let hour = 7; hour <= 21; hour++) {
+    const start = `${String(hour).padStart(2, "0")}:00:00`;
+    const end = `${String(hour + 1).padStart(2, "0")}:00:00`;
+    if (row.starts_at <= start && row.ends_at >= end) slots.add(`${row.weekday}:${hour}`);
+  }
+  return [...slots].sort();
 }

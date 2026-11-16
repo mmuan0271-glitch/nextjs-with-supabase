@@ -7,10 +7,11 @@ import { BrandLogo } from "./entry-layout";
 import { AVAILABILITY_STORAGE_KEY, DAYS, HOURS, dayRanges, formatHour, readSavedAvailability, serializeAvailability, slotId } from "@/lib/availability";
 import styles from "./availability-planner.module.css";
 
-export function AvailabilityPlanner({ homeHref = "/home", profileHref, termsHref, programsHref, homeLabel = "Back to categories", draftSlots, onDraftChange, onProfileOpen }: {
+export function AvailabilityPlanner({ homeHref = "/home", profileHref, termsHref, programsHref, homeLabel = "Back to categories", draftSlots, onDraftChange, onProfileOpen, deviceStorage = true }: {
   homeHref?: string; profileHref?: string; termsHref?: string; programsHref?: string; homeLabel?: string;
   draftSlots?: string[]; onDraftChange?: (slots: string[]) => void;
   onProfileOpen?: React.MouseEventHandler<HTMLAnchorElement>;
+  deviceStorage?: boolean;
 } = {}) {
   const [slots, setSlots] = useState<string[]>(() => draftSlots ? [...draftSlots] : []);
   const [hasNavigationDraft] = useState(draftSlots !== undefined);
@@ -23,6 +24,7 @@ export function AvailabilityPlanner({ homeHref = "/home", profileHref, termsHref
   const dayButtons = useRef<(HTMLButtonElement | null)[]>([]);
 
   useEffect(() => {
+    if (!deviceStorage) { setReady(true); return; }
     try {
       const raw = window.localStorage.getItem(AVAILABILITY_STORAGE_KEY);
       if (raw !== null) {
@@ -46,7 +48,7 @@ export function AvailabilityPlanner({ homeHref = "/home", profileHref, termsHref
     }
     window.addEventListener("storage", savedPlanChanged);
     return () => window.removeEventListener("storage", savedPlanChanged);
-  }, [hasNavigationDraft, onDraftChange]);
+  }, [deviceStorage, hasNavigationDraft, onDraftChange]);
 
   function update(next: string[]) {
     setPrevious(slots);
@@ -185,14 +187,14 @@ export function AvailabilityPlanner({ homeHref = "/home", profileHref, termsHref
                 const ranges = dayRanges(slots, day.id);
                 return ranges.length > 0 ? <li key={day.id}><strong>{day.name}</strong><span>{ranges.map(range => `${formatHour(range.start)}–${formatHour(range.end)}`).join(", ")}</span></li> : null;
               })}</ul>}
-              <div className={styles.storage}>
+              {deviceStorage && <div className={styles.storage}>
                 <label><input type="checkbox" checked={remember} disabled={!ready} onChange={event => savePreference(event.target.checked)} /><span>Remember this schedule on this device</span></label>
                 <p>Optional. Anyone using this browser may see a saved plan. Uncheck this to remove the saved copy.</p>
                 {termsHref && <p>Only the calendar schedule is saved on this device. <Link href={`${termsHref}#calendar-privacy`} className={styles.privacyLink}>Read about calendar privacy</Link>.</p>}
                 <p className={styles.saveStatus} role="status">{notice || (remember ? "Saving on this device is on." : onDraftChange ? "This plan stays available while you use the demo. Reloading clears it." : "This plan is only kept while this page is open.")}</p>
                 {error && <p className={styles.error} role="alert">{error}</p>}
-              </div>
-              {programsHref && <p className={styles.empty}>Ready for your next step? Keep your weekly plan handy while exploring programs. Schedule matching isn’t automatic in this preview.</p>}
+              </div>}
+              {programsHref && <p className={styles.empty}>{deviceStorage ? "Ready for your next step? Keep your weekly plan handy while exploring programs. Schedule matching isn’t automatic in this preview." : "Save your availability below to see schedule matches in program listings."}</p>}
               <Link href={programsHref ?? homeHref} className={styles.explore}>{programsHref ? "Explore programs" : "Explore categories"} <ArrowUpRight size={18} aria-hidden="true" /></Link>
             </aside>
           </div>

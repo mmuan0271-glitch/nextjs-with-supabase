@@ -1,0 +1,78 @@
+"use client";
+
+import { useEffect, useState, type ReactNode } from "react";
+import { useRouter } from "next/navigation";
+import type { ActionResult } from "@/lib/mvp/actions";
+import styles from "./study-groups.module.css";
+import { AvailabilityPlanner } from "./availability-planner";
+import { useJourney } from "./journey-navigation";
+
+export type ConnectedAction = (form: FormData) => Promise<ActionResult>;
+
+export function ConnectedForm({ action, label, children, once = false }: {
+  action: ConnectedAction; label: string; children?: ReactNode; once?: boolean;
+}) {
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  const [ready, setReady] = useState(false);
+  const [result, setResult] = useState<ActionResult | null>(null);
+  useEffect(() => setReady(true), []);
+  return <form method="post" className={styles.form} aria-busy={busy} onSubmit={async event => {
+    event.preventDefault();
+    if (!ready || busy || once && result?.ok) return;
+    const form = new FormData(event.currentTarget);
+    setBusy(true); setResult(null);
+    try {
+      // datetime-local uses the student's device timezone; send an unambiguous
+      // instant and display saved meetings in Philadelphia time on the server.
+      if (form.has("meetingAt")) {
+        const date = new Date(String(form.get("meetingAt")));
+        if (!Number.isFinite(date.valueOf())) throw new Error("Choose a valid future meeting time.");
+        form.set("meetingAt", date.toISOString());
+      }
+      const next = await action(form);
+      setResult(next);
+      if (next.ok) {
+        if (next.groupId) router.push(`/study-groups/${next.groupId}`);
+        router.refresh();
+      }
+    } catch { setResult({ ok: false, message: "We couldn’t complete that action. Check your connection and try again." }); }
+    finally { setBusy(false); }
+  }}>
+    <fieldset disabled={!ready || busy || once && !!result?.ok} className="grid min-w-0 gap-4">{children}</fieldset>
+    {result && <p className={result.ok ? styles.success : styles.error} role={result.ok ? "status" : "alert"}>{result.message}</p>}
+    <button className={styles.button} type="submit" disabled={!ready || busy || once && !!result?.ok}>{busy ? "Saving…" : once && result?.ok ? "Sent" : label}</button>
+    <noscript><p>Enable JavaScript to save changes. You can still browse programs without an account.</p></noscript>
+  </form>;
+}
+
+export function ConnectedGroupFields({ grade }: { grade: number }) {
+  const [mode, setMode] = useState("online");
+  return <>
+    <p className={styles.note}>Choose a public meeting place or an online meeting. Never enter a student’s home address. New groups need moderator approval before other students can join.</p>
+    <div className={styles.field}><label htmlFor="connected-title">Group title</label><input id="connected-title" name="title" required minLength={3} maxLength={120} placeholder="Algebra study circle" /></div>
+    <div className={styles.field}><label htmlFor="connected-subject">Subject</label><input id="connected-subject" name="subject" required minLength={2} maxLength={100} placeholder="Mathematics" /></div>
+    <div className={styles.field}><label htmlFor="connected-description">Description (optional)</label><textarea id="connected-description" name="description" maxLength={2000} /></div>
+    <div className={styles.fields}>
+      <div className={styles.field}><label htmlFor="connected-grade-min">Minimum grade</label><input id="connected-grade-min" name="gradeMin" type="number" required min={1} max={12} defaultValue={grade} /></div>
+      <div className={styles.field}><label htmlFor="connected-grade-max">Maximum grade</label><input id="connected-grade-max" name="gradeMax" type="number" required min={1} max={12} defaultValue={grade} /></div>
+    </div>
+    <div className={styles.field}><label htmlFor="connected-meeting">Meeting time (your device timezone)</label><input id="connected-meeting" name="meetingAt" type="datetime-local" required /></div>
+    <div className={styles.fields}>
+      <div className={styles.field}><label htmlFor="connected-duration">Duration (minutes)</label><input id="connected-duration" name="durationMinutes" type="number" required min={15} max={240} defaultValue={60} /></div>
+      <div className={styles.field}><label htmlFor="connected-capacity">Maximum members</label><input id="connected-capacity" name="maxMembers" type="number" required min={2} max={30} defaultValue={8} /></div>
+    </div>
+    <div className={styles.field}><label htmlFor="connected-mode">How will you meet?</label><select id="connected-mode" name="deliveryMode" value={mode} onChange={event => setMode(event.target.value)}><option value="online">Online</option><option value="in_person">In person</option><option value="hybrid">Hybrid</option></select></div>
+    {mode !== "online" && <div className={styles.field}><label htmlFor="connected-location">Public meeting place</label><input id="connected-location" name="locationDetails" required minLength={3} maxLength={500} /></div>}
+    {mode !== "in_person" && <div className={styles.field}><label htmlFor="connected-link">HTTPS meeting link</label><input id="connected-link" name="meetingUrl" type="url" required pattern="https://.*" /></div>}
+  </>;
+}
+
+export function ConnectedPlannerForm({ initialSlots, saveAction }: { initialSlots: string[]; saveAction?: ConnectedAction }) {
+  const [slots, setSlots] = useState(initialSlots);
+  const { category } = useJourney();
+  return <>
+    <AvailabilityPlanner termsHref="/terms" profileHref="/profile?next=%2Fplanner" programsHref={`/programs?category=${category}`} draftSlots={initialSlots} onDraftChange={setSlots} deviceStorage={!saveAction} />
+    {saveAction && <div className="mx-auto max-w-3xl px-6 pb-8"><ConnectedForm action={saveAction} label="Save availability to my profile"><input type="hidden" name="slots" value={JSON.stringify(slots)} /><p className={styles.note}>Save these times to your private profile to match program schedules. Clearing the grid and saving removes your saved availability.</p></ConnectedForm></div>}
+  </>;
+}

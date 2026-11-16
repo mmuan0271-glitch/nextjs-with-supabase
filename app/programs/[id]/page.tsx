@@ -4,12 +4,15 @@ import { notFound } from "next/navigation";
 import { ProgramDetail, ProgramFrame } from "@/components/connect/program-browser";
 import { findVisibleProgram } from "@/lib/program-catalog";
 import { getDemoEligibilityProfile } from "@/lib/demo-profile";
+import { IS_MAIN_APP_TERMS_DEMO } from "@/lib/main-app-demo";
+import { ConnectedPrograms } from "@/components/connect/connected-mvp";
 
 // Never put a restricted program name in metadata before eligibility is checked.
-export const metadata: Metadata = {title: "Program details · ConnectPHL preview"};
+export const metadata: Metadata = {title: `Program details · ConnectPHL${IS_MAIN_APP_TERMS_DEMO ? " preview" : ""}`};
 
 async function VisibleProgramDetail({params}: {params: Promise<{id: string}>}) {
   const {id} = await params;
+  if (!IS_MAIN_APP_TERMS_DEMO) return <ConnectedPrograms category="education" id={id} />;
   const profile = await getDemoEligibilityProfile();
   const program = findVisibleProgram(id, profile);
   if (!program) notFound();
@@ -17,5 +20,6 @@ async function VisibleProgramDetail({params}: {params: Promise<{id: string}>}) {
 }
 
 export default function ProgramDetailPage({params}: {params: Promise<{id: string}>}) {
+  if (!IS_MAIN_APP_TERMS_DEMO) return <Suspense fallback={<p className="p-6" role="status">Loading program details…</p>}><VisibleProgramDetail params={params} /></Suspense>;
   return <ProgramFrame title="Take a closer look."><Suspense fallback={<p role="status">Loading program details…</p>}><VisibleProgramDetail params={params} /></Suspense></ProgramFrame>;
 }

@@ -5,11 +5,14 @@ import { ArrowLeft, FileText } from "lucide-react";
 import { BrandLogo } from "@/components/connect/entry-layout";
 import { DEMO_AGREEMENT_SECTIONS, DEMO_AGREEMENT_VERSION } from "@/lib/demo-agreement";
 import styles from "@/components/connect/combined-demo.module.css";
+import { IS_MAIN_APP_TERMS_DEMO } from "@/lib/main-app-demo";
+import { ConnectedTerms } from "@/components/connect/connected-mvp";
 
-export const metadata: Metadata = { title: "Terms & Privacy · ConnectPHL preview" };
+export const metadata: Metadata = { title: `Terms & Privacy · ConnectPHL${IS_MAIN_APP_TERMS_DEMO ? " preview" : ""}` };
 
 type Query = Promise<{ [key: string]: string | string[] | undefined }>;
 async function TermsContent({ searchParams }: { searchParams: Query }) {
+  if (!IS_MAIN_APP_TERMS_DEMO) return <ConnectedTerms />;
   const query = await searchParams;
   const routes: Record<string, { href: string; label: string }> = {
     signup: { href: "/auth/sign-up", label: "Back to Create Account" },

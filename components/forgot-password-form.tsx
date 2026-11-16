@@ -1,7 +1,8 @@
 "use client";
 
 import { cn } from "@/lib/utils";
-import { SAMPLE_EMAIL } from "@/lib/main-app-demo";
+import { IS_MAIN_APP_TERMS_DEMO, SAMPLE_EMAIL } from "@/lib/main-app-demo";
+import { SupabaseForgotPasswordForm } from "./connect/supabase-forgot-password-form";
 import { useMainAppDemo } from "@/components/connect/main-app-demo";
 import { Button } from "@/components/ui/button";
 import {
@@ -16,7 +17,11 @@ import { Label } from "@/components/ui/label";
 import Link from "next/link";
 import { useState } from "react";
 
-export function ForgotPasswordForm({
+export function ForgotPasswordForm(props: React.ComponentPropsWithoutRef<"div">) {
+  return IS_MAIN_APP_TERMS_DEMO ? <DemoForgotPasswordForm {...props} /> : <SupabaseForgotPasswordForm {...props} />;
+}
+
+function DemoForgotPasswordForm({
   className,
   ...props
 }: React.ComponentPropsWithoutRef<"div">) {

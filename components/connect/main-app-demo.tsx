@@ -10,6 +10,7 @@ import styles from "./main-app-demo.module.css";
 import accountStyles from "./home-screen.module.css";
 import { useJourney } from "./journey-navigation";
 import { profileHref } from "@/lib/journey";
+import { IS_MAIN_APP_TERMS_DEMO } from "@/lib/main-app-demo";
 
 type DemoState = {
   ready: boolean;
@@ -52,7 +53,7 @@ export function MainAppDemoProvider({ children }: { children: ReactNode }) {
       signIn: () => { setSignedIn(true); }, signOut,
       calendarDraft, changeCalendarDraft,
     }}>
-      <aside className={styles.banner} aria-label="Preview information">
+      {IS_MAIN_APP_TERMS_DEMO && <aside className={styles.banner} aria-label="Preview information">
         <FlaskConical size={18} aria-hidden="true" />
         <span><strong>ConnectPHL preview</strong> · Sample data only.</span>
         <details className={styles.demoOptions}>
@@ -67,7 +68,7 @@ export function MainAppDemoProvider({ children }: { children: ReactNode }) {
             }}>Restart signup flow</button>
           </div>
         </details>
-      </aside>
+      </aside>}
       {sessionError && <p className="auth-error" role="alert">{sessionError}</p>}
       {children}
     </MainAppDemoContext.Provider>

@@ -3,14 +3,20 @@
 import { cn } from "@/lib/utils";
 import { PasswordField } from "@/components/connect/password-field";
 import { useMainAppDemo } from "@/components/connect/main-app-demo";
-import { SAMPLE_EMAIL, SAMPLE_PASSWORD } from "@/lib/main-app-demo";
+import { IS_MAIN_APP_TERMS_DEMO, SAMPLE_EMAIL, SAMPLE_PASSWORD } from "@/lib/main-app-demo";
+import { SupabaseSignUpForm } from "./connect/supabase-sign-up-form";
+import type { SensitiveAgreement } from "@/lib/profiles/repository";
 import { ShieldCheck } from "lucide-react";
 import styles from "@/components/connect/signup-consent-demo.module.css";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-export function SignUpForm({
+export function SignUpForm({ agreement, ...props }: React.ComponentPropsWithoutRef<"div"> & { agreement?: SensitiveAgreement | null }) {
+  return IS_MAIN_APP_TERMS_DEMO ? <DemoSignUpForm {...props} /> : <SupabaseSignUpForm agreement={agreement ?? null} {...props} />;
+}
+
+function DemoSignUpForm({
   className,
   ...props
 }: React.ComponentPropsWithoutRef<"div">) {

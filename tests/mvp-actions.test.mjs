@@ -1,0 +1,74 @@
+// Run: node --test tests/mvp-actions.test.mjs
+// Actual TypeScript actions/repositories with synthetic SDK boundaries; no network.
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import {fileURLToPath} from 'node:url';
+import ts from 'typescript';
+const root=fileURLToPath(new URL('..',import.meta.url));
+const userA='10000000-0000-4000-8000-000000000001';
+const userB='10000000-0000-4000-8000-000000000002';
+const documentId='20000000-0000-4000-8000-000000000001';
+const resourceId='30000000-0000-4000-8000-000000000001';
+function harness({demo=false,userId=userA,dbError=null}={}){
+ const calls=[];let serverClients=0;
+ const row={user_id:userId,age:15,grade_level:10,zip_code:'19104'};
+ const client={auth:{
+  getUser:async()=>({data:{user:{id:userId,user_metadata:{role:'admin'}}},error:null}),
+  getSession:async()=>({data:{session:{access_token:'verified-test-token'}},error:null}),
+ },rpc:async(name,args)=>{calls.push({name,args});return {data:name==='complete_onboarding'||name==='update_profile'?row:resourceId,error:dbError};},
+ from:()=>{const query={select:()=>query,eq:()=>query,lte:()=>query,maybeSingle:async()=>({data:{id:documentId,version:'test',title:'Synthetic agreement',body:'Synthetic published agreement for automated tests only.',published_at:'2020-01-01T00:00:00Z',current_for_onboarding:true},error:null})};return query;}};
+ const cache=new Map();
+ function load(file){
+  file=path.resolve(file);if(cache.has(file))return cache.get(file).exports;
+  const fixtureModule={exports:{}};cache.set(file,fixtureModule);
+  const js=ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
+  const requireTest=name=>{
+   if(name==='server-only')return {};
+   if(name==='next/cache')return {revalidatePath:()=>calls.push({name:'revalidate'})};
+   if(name==='@/lib/main-app-demo')return {IS_MAIN_APP_TERMS_DEMO:demo};
+   if(name==='@/lib/supabase/server')return {createClient:async()=>{serverClients++;return client;}};
+   if(name==='@supabase/supabase-js')return {createClient:(_url,_key,options)=>{calls.push({name:'pin',token:options.accessToken()});return client;}};
+   if(name.endsWith('/supabase/config'))return {requireSupabaseConfig:()=>({url:'http://example.invalid',key:'synthetic-public-key'})};
+   const next=name.startsWith('@/')?path.join(root,name.slice(2)):name.startsWith('.')?path.resolve(path.dirname(file),name):null;
+   if(next)return load(next+'.ts');
+   throw new Error('Unexpected dependency: '+name);
+  };
+  new Function('require','module','exports',js)(requireTest,fixtureModule,fixtureModule.exports);return fixtureModule.exports;
+ }
+ return {api:load(path.join(root,'lib/mvp/actions.ts')),calls,get serverClients(){return serverClients;}};
+}
+function profileForm(){const form=new FormData();for(const [key,value]of Object.entries({age:'15',gradeLevel:'10',zipCode:'19104',agreementId:documentId,acceptSensitiveTerms:'on'}))form.set(key,value);return form;}
+
+test('Preview mode blocks account actions before creating a Supabase client',async()=>{
+ const h=harness({demo:true});const result=await h.api.saveProfileAction(userA,'create',profileForm());assert.equal(result.ok,false);assert.equal(h.serverClients,0);assert.deepEqual(h.calls,[]);
+});
+test('A stale profile form cannot write after another account signs in',async()=>{
+ const h=harness({userId:userB});const result=await h.api.saveProfileAction(userA,'create',profileForm());assert.equal(result.ok,false);assert.match(result.message,/account has changed/);assert.deepEqual(h.calls,[]);
+});
+test('Profile writes use the verified actor and ignore submitted ownership fields',async()=>{
+ const h=harness();const form=profileForm();form.set('user_id',userB);form.set('role','admin');const result=await h.api.saveProfileAction(userA,'create',form);assert.equal(result.ok,true);
+ const call=h.calls.find(c=>c.name==='complete_onboarding');assert.ok(call);assert.ok(!Object.keys(call.args).some(key=>/user|role|owner/.test(key)));assert.equal(call.args.p_accept_sensitive_terms,true);
+ assert.equal(await h.calls.find(c=>c.name==='pin').token,'verified-test-token');
+});
+test('Unchecked consent never reaches a profile RPC',async()=>{
+ const h=harness();const form=profileForm();form.delete('acceptSensitiveTerms');const result=await h.api.saveProfileAction(userA,'create',form);assert.equal(result.ok,false);assert.ok(!h.calls.some(c=>c.name==='complete_onboarding'));
+});
+test('A stale group action cannot join under a different account',async()=>{
+ const h=harness({userId:userB});const result=await h.api.groupAction(userA,resourceId,'join',new FormData());assert.equal(result.ok,false);assert.deepEqual(h.calls,[]);
+});
+test('Student metadata cannot grant moderator authority or fake successful moderation',async()=>{
+ const h=harness({dbError:{code:'42501',message:'Trusted moderator access required'}});const result=await h.api.moderationAction(userA,'group',resourceId,'approved',new FormData());assert.equal(result.ok,false);assert.ok(!h.calls.some(c=>c.name==='revalidate'));
+});
+test('Invalid and oversized calendar payloads never reach the save RPC',async()=>{
+ for(const value of ['{bad json}',JSON.stringify(['7:16']),JSON.stringify({user_id:userB}),JSON.stringify(Array(106).fill('1:16'))]){
+  const h=harness(),form=new FormData();form.set('slots',value);const result=await h.api.saveAvailabilityAction(userA,form);assert.equal(result.ok,false);assert.ok(!h.calls.some(c=>c.name==='replace_availability'));
+ }
+});
+test('Calendar writes pin the verified token and send no user-selected owner',async()=>{
+ const h=harness(),form=new FormData();form.set('slots','["1:16","1:16","1:17"]');form.set('user_id',userB);const result=await h.api.saveAvailabilityAction(userA,form);assert.equal(result.ok,true);assert.deepEqual(h.calls.find(c=>c.name==='replace_availability').args,{p_slots:['1:16','1:17']});assert.equal(await h.calls.find(c=>c.name==='pin').token,'verified-test-token');
+});
+test('Consent withdrawal requires its separate confirmation checkbox',async()=>{
+ const h=harness();const result=await h.api.withdrawProfileAction(userA,new FormData());assert.equal(result.ok,false);assert.equal(h.serverClients,0);assert.deepEqual(h.calls,[]);
+});

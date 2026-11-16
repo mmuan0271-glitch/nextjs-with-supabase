@@ -51,6 +51,11 @@ async function currentAgreement(client: SupabaseClient): Promise<SensitiveAgreem
   return { id: data.id, version: data.version, title: data.title, body: data.body };
 }
 
+/** Published content can be read before signup without opening a student profile. */
+export async function loadSensitiveAgreement(client: SupabaseClient) {
+  return currentAgreement(client);
+}
+
 /** Pass a fresh, per-request Supabase user client, never an admin/service client. */
 export async function loadSmartProfile(client: SupabaseClient) {
   try {

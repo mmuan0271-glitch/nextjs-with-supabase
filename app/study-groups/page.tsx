@@ -5,8 +5,11 @@ import {canViewGroup,loadDemoWorkspace} from "@/lib/demo-groups";
 import {StudyFrame} from "@/components/connect/study-frame";
 import styles from "@/components/connect/study-groups.module.css";
 import {profileHref} from "@/lib/journey";
+import {IS_MAIN_APP_TERMS_DEMO} from "@/lib/main-app-demo";
+import {ConnectedGroups} from "@/components/connect/connected-mvp";
 
 async function Groups(){
+ if(!IS_MAIN_APP_TERMS_DEMO)return <ConnectedGroups />;
  const actor=await getDemoProfile(),workspace=await loadDemoWorkspace();
  const groups=workspace.groups.filter(g=>canViewGroup(g,actor));
  return <StudyFrame><h1>Learn better, together.</h1><p className={styles.intro}>Create a sample study group or join one that fits your grade. Browse safe summaries first; meeting details are limited to active members.</p>

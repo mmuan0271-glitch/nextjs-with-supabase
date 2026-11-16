@@ -6,6 +6,9 @@ import { IS_MAIN_APP_TERMS_DEMO } from "@/lib/main-app-demo";
 export async function updateSession(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request });
   const path = request.nextUrl.pathname;
+  if (!IS_MAIN_APP_TERMS_DEMO && path.startsWith("/api/demo/")) {
+    return NextResponse.json({ error: "Sample actions are disabled." }, { status: 404 });
+  }
   // This branch's preview never refreshes a production Auth session or accepts
   // Auth callbacks. Keep this deterministic even if Vercel injects real config.
   if (IS_MAIN_APP_TERMS_DEMO) {
@@ -34,6 +37,10 @@ export async function updateSession(request: NextRequest) {
   const isPublicRoute =
     path === "/" ||
     path === "/home" ||
+    path === "/programs" || path.startsWith("/programs/") ||
+    path === "/profile" || path === "/terms" ||
+    path === "/study-groups" || path.startsWith("/study-groups/") ||
+    path === "/moderation" ||
     path === "/auth" ||
     path.startsWith("/auth/");
   const config = getSupabaseConfig();

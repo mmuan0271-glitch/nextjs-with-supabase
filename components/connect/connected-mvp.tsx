@@ -1,0 +1,196 @@
+import "server-only";
+
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import type { ReactNode } from "react";
+import { createClient } from "@/lib/supabase/server";
+import { ProfileError } from "@/lib/profiles/validation";
+import { loadSensitiveAgreement, loadSmartProfile } from "@/lib/profiles/repository";
+import { accountAccess, groupSummaries } from "@/lib/mvp/application";
+import { browsePrograms, getProgram, listReports, loadAvailability, MvpDataError, studyGroupDetails, type ProgramRecord } from "@/lib/mvp/repository";
+import { createGroupAction, groupAction, moderationAction, reportAction, saveAvailabilityAction, saveProfileAction, withdrawProfileAction } from "@/lib/mvp/actions";
+import { CATEGORY_LABELS, profileHref, type JourneyReturn, type JourneyCategory } from "@/lib/journey";
+import { BrandLogo } from "./entry-layout";
+import { ConnectedForm, ConnectedGroupFields, ConnectedPlannerForm, type ConnectedAction } from "./connected-forms";
+import { ProgramTabs } from "./program-tabs";
+import { RememberCategory } from "./journey-navigation";
+import styles from "./study-groups.module.css";
+
+export function ConnectedFrame({ children }: { children: ReactNode }) {
+  return <div className={styles.page}><div className={styles.frame}>
+    <header className={styles.header}><Link href="/home" className={styles.brand} aria-label="ConnectPHL home"><BrandLogo /></Link><nav className={styles.nav} aria-label="Page navigation"><Link href="/home">Home</Link><Link href="/profile">My profile</Link></nav></header>
+    <main className={styles.main}>{children}</main>
+    <footer className={styles.footer}><Link href="/terms">Terms &amp; Privacy</Link><Link href="/planner">Plan my week</Link><Link href="/study-groups">Study groups</Link><span>Tech Nova · ConnectPHL</span></footer>
+  </div></div>;
+}
+
+function errorMessage(error: unknown) {
+  return error instanceof ProfileError || error instanceof MvpDataError ? error.message : "This feature is temporarily unavailable. Please try again shortly.";
+}
+function Unavailable({ error }: { error: unknown }) {
+  return <ConnectedFrame><h1>We couldn’t load this right now.</h1><p className={styles.error} role="alert">{errorMessage(error)}</p><Link className={styles.link} href="/home">Back to home</Link></ConnectedFrame>;
+}
+function ProfileGate({ signedIn, next }: { signedIn: boolean; next: string }) {
+  return <ConnectedFrame><h1>{signedIn ? "Set up your Smart Profile." : "Your next step starts here."}</h1><p className={styles.intro}>A private Smart Profile is needed to create or join study groups. Browsing Education, Opportunities, and Activities stays free.</p><div className={styles.actions}>
+    <Link className={styles.button} href={signedIn ? profileHref(next) : `/auth/login?next=${encodeURIComponent(profileHref(next))}`}>{signedIn ? "Set up Smart Profile" : "Sign in"}</Link>
+    {!signedIn && <Link className={styles.link} href="/auth/sign-up">Create account</Link>}
+    <Link className={styles.link} href="/programs?category=education">Browse programs as a guest</Link>
+  </div></ConnectedFrame>;
+}
+
+export async function ConnectedProfile({ returnTo, edit }: { returnTo?: JourneyReturn; edit: boolean }) {
+  let state;
+  try { state = await loadSmartProfile(await createClient()); }
+  catch (error) { return error instanceof ProfileError && error.code === "auth" ? <ProfileGate signedIn={false} next={returnTo?.href ?? "/profile"} /> : <Unavailable error={error} />; }
+  const { profile, agreement, userId } = state;
+  return <ConnectedFrame><h1>{profile ? "Your Smart Profile." : "Find what fits you."}</h1>
+    <p className={styles.intro}>Your age, grade, and five-digit ZIP help match programs to you. Your profile is private. We don’t request GPS or your home address.</p>
+    {profile && <section className={styles.card}><h2>Saved profile</h2><p>Age {profile.age} · Grade {profile.gradeLevel} · ZIP {profile.zipCode}</p><Link className={styles.link} href={profileHref(returnTo?.href, true)}>Edit profile</Link></section>}
+    {(!profile || edit) && (agreement ? <ConnectedForm action={saveProfileAction.bind(null, userId, profile ? "update" : "create")} label={profile ? "Save profile changes" : "Save Smart Profile"}>
+      <div className={styles.fields}>
+        <div className={styles.field}><label htmlFor="profile-age">Age</label><input id="profile-age" name="age" type="number" required min={1} max={120} defaultValue={profile?.age} /></div>
+        <div className={styles.field}><label htmlFor="profile-grade">Grade</label><select id="profile-grade" name="gradeLevel" required defaultValue={profile?.gradeLevel ?? ""}><option value="" disabled>Choose your grade</option>{Array.from({ length: 12 }, (_, index) => <option key={index} value={index + 1}>Grade {index + 1}</option>)}</select></div>
+      </div>
+      <div className={styles.field}><label htmlFor="profile-zip">Five-digit ZIP code</label><input id="profile-zip" name="zipCode" type="text" inputMode="numeric" autoComplete="postal-code" required pattern="[0-9]{5}" minLength={5} maxLength={5} defaultValue={profile?.zipCode} /></div>
+      <p className={styles.note}>Students under 13 need verified guardian approval before a profile can be saved. You can always browse as a guest.</p>
+      <details className={styles.card}><summary>{agreement.title} · {agreement.version}</summary><p className="whitespace-pre-wrap">{agreement.body}</p></details>
+      <input type="hidden" name="agreementId" value={agreement.id} />
+      <label className="flex items-start gap-3 text-sm leading-6"><input name="acceptSensitiveTerms" type="checkbox" required className="mt-1 h-5 w-5 shrink-0" />I have read and explicitly accept this sensitive-data agreement.</label>
+    </ConnectedForm> : <p className={styles.note} role="status">Profile setup will open when ConnectPHL publishes its sensitive-data agreement. You can continue browsing without a profile.</p>)}
+    <section className={styles.card}><h2>Choose your next step</h2><nav className={styles.actions} aria-label="After Smart Profile">
+      {returnTo && <Link className={styles.button} href={returnTo.href}>{returnTo.action}</Link>}
+      <Link className={styles.link} href="/programs?category=education">Explore programs</Link><Link className={styles.link} href="/planner">Plan my week</Link><Link className={styles.link} href="/study-groups">Study groups</Link>
+    </nav></section>
+    {profile && <details className={styles.card}><summary>Privacy controls</summary><p>Withdraw your consent and remove your Smart Profile. This also closes your groups and leaves your memberships. Your login account and minimal consent/report records remain.</p><ConnectedForm action={withdrawProfileAction.bind(null, userId)} label="Withdraw consent and remove profile"><label className="flex items-start gap-3"><input name="confirmWithdrawal" type="checkbox" required />I want to withdraw consent and remove my profile.</label></ConnectedForm></details>}
+  </ConnectedFrame>;
+}
+
+function date(value: string | null) { return value ? new Date(value).toLocaleString("en-US", { timeZone: "America/New_York", dateStyle: "medium", timeStyle: "short" }) + " (Philadelphia time)" : "No deadline listed"; }
+function SafeExternalLink({ href, children }: { href: string; children: ReactNode }) {
+  try { const url = new URL(href); if (url.protocol !== "https:" || url.username || url.password) return null; }
+  catch { return null; }
+  return <a className={styles.link} href={href} target="_blank" rel="noopener noreferrer">{children}</a>;
+}
+function ProgramFacts({ program: p }: { program: ProgramRecord }) {
+  return <><dl className={styles.list}><div><dt>Cost</dt><dd>{p.cost_kind === "free" ? "Free" : `$${p.cost_amount}`} · {p.cost_details}</dd></div>
+    <div><dt>Age</dt><dd>{p.minimum_age}{p.maximum_age === null ? "+" : `–${p.maximum_age}`}</dd></div>
+    <div><dt>Grade</dt><dd>{p.minimum_grade ?? "Any"}{p.maximum_grade === null ? "" : `–${p.maximum_grade}`}</dd></div>
+    {p.minimum_gpa !== null && <div><dt>Minimum GPA</dt><dd>{p.minimum_gpa}</dd></div>}
+    <div><dt>Deadline</dt><dd>{date(p.application_deadline)}</dd></div>
+    <div><dt>Location</dt><dd>{p.delivery_mode.replaceAll("_", " ")}{p.venue_name ? ` · ${p.venue_name}` : ""}{p.venue_zip_code ? ` · ${p.venue_zip_code}` : ""}</dd></div>
+  </dl>{p.residency_warning && <p className={styles.error} role="note"><strong>Residency restriction:</strong> {p.residency_warning}</p>}
+  {p.schedule_match !== null && <p className={styles.note}>{p.schedule_match ? "Fits your saved availability." : "Some sessions fall outside your saved availability."}</p>}</>;
+}
+
+export async function ConnectedPrograms({ category, id }: { category: JourneyCategory; id?: string }) {
+  if (id && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) notFound();
+  let programs: ProgramRecord[];
+  let actor: { id: string } | null = null;
+  let canReport = false;
+  try {
+    const client = await createClient();
+    if (id) { const program = await getProgram(client, id); programs = program ? [program] : []; }
+    else programs = await browsePrograms(client, category);
+    const { data } = await client.auth.getUser(); actor = data.user;
+    if (actor) canReport = (await accountAccess(client)).canUseProfile;
+  } catch (error) { return <Unavailable error={error} />; }
+  if (id && !programs.length) notFound();
+  const selected = id ? programs[0].category_id : category;
+  return <ConnectedFrame><RememberCategory category={selected} /><h1>{id ? programs[0].title : "Find your next step."}</h1>
+    <p className={styles.intro}>Explore Education, Opportunities, and Activities. Basic discovery is free and doesn’t require an account.</p>
+    {id ? <Link className={styles.link} href={`/programs?category=${selected}`}>Back to {CATEGORY_LABELS[selected]}</Link> : <ProgramTabs category={selected} />}
+    {!id && <><h2>{CATEGORY_LABELS[selected]}</h2><p>{programs.length} {programs.length === 1 ? "program" : "programs"}</p></>}
+    {!programs.length && <section className={styles.card}><h2>No published programs match yet.</h2><p>Try another category or check back as reviewed programs are added.</p><Link className={styles.link} href={profileHref(`/programs?category=${selected}`)}>Review your matching profile</Link></section>}
+    <div className={styles.grid}>{programs.map(p => <article className={styles.card} key={p.program_id}>
+      {!id && <h3><Link href={`/programs/${p.program_id}`}>{p.title}</Link></h3>}<p>{p.organization_name} · {p.program_type.replaceAll("_", " ")}</p><p>{p.summary}</p><ProgramFacts program={p} />
+      {id ? <><SafeExternalLink href={p.source_url}>Read provider information</SafeExternalLink>{p.application_url && <SafeExternalLink href={p.application_url}>Apply on the provider’s website</SafeExternalLink>}
+        {canReport && actor ? <Report action={reportAction.bind(null, actor.id, { programId: p.program_id })} /> : <p><Link className={styles.link} href={profileHref(`/programs/${p.program_id}`)}>Set up your profile</Link> to report a concern.</p>}</> : <Link className={styles.link} href={`/programs/${p.program_id}`}>View details</Link>}
+    </article>)}</div>
+    {selected === "education" && <Link className={styles.link} href="/study-groups">Learn together in a study group</Link>}
+  </ConnectedFrame>;
+}
+
+function Report({ action }: { action: ConnectedAction }) {
+  return <details className={styles.report}><summary>Report a concern</summary><ConnectedForm action={action} label="Send private report" once>
+    <div className={styles.field}><label>Reason<select name="reason" required><option value="inappropriate_content">Inappropriate content</option><option value="harassment">Harassment</option><option value="safety">Safety concern</option><option value="incorrect_information">Incorrect information</option><option value="other">Other</option></select></label></div>
+    <div className={styles.field}><label>Details (optional)<textarea name="details" maxLength={2000} placeholder="Describe your concern without passwords or unnecessary personal details." /></label></div>
+  </ConnectedForm></details>;
+}
+
+export async function ConnectedGroups({ id, create = false }: { id?: string; create?: boolean }) {
+  let state, groups, details, canModerate = false, canParticipate = false;
+  const next = create ? "/study-groups/new" : id ? `/study-groups/${id}` : "/study-groups";
+  try {
+    const client = await createClient();
+    const { data } = await client.auth.getUser();
+    if (!data.user) return <ProfileGate signedIn={false} next={next} />;
+    state = await loadSmartProfile(client);
+    const access = await accountAccess(client);
+    canModerate = access.isStaff;
+    canParticipate = access.canUseProfile;
+    if ((!access.canUseProfile && !access.isStaff) || (create && (!state.profile || !access.canUseProfile))) return <ProfileGate signedIn next={next} />;
+    groups = await groupSummaries(client, id);
+    details = id ? await studyGroupDetails(client, id) : null;
+  } catch (error) { return <Unavailable error={error} />; }
+  if (id && !groups.length) notFound();
+  const userId = state.userId;
+  if (create) return <ConnectedFrame><Link className={styles.link} href="/study-groups">Back to study groups</Link><h1>Create a study group.</h1><ConnectedForm action={createGroupAction.bind(null, userId)} label="Create study group"><ConnectedGroupFields grade={state.profile!.gradeLevel} /></ConnectedForm></ConnectedFrame>;
+  return <ConnectedFrame><h1>{id ? groups[0].title : "Learn better, together."}</h1><p className={styles.intro}>Find a study group that fits your grade and subject. Meeting details are limited to approved access.</p>
+    <nav className={styles.actions}><Link className={styles.link} href="/study-groups">All study groups</Link><Link className={styles.button} href="/study-groups/new">Create a study group</Link></nav>
+    {!groups.length && <p className={styles.note}>No study groups match your profile yet. You can create one for moderator review.</p>}
+    <div className={styles.grid}>{groups.map(g => <article className={styles.card} key={g.id}>
+      <span className={styles.badge}>{g.moderation_status} · {g.status}</span>{!id && <h2><Link href={`/study-groups/${g.id}`}>{g.title}</Link></h2>}
+      <p>{g.subject} · Grades {g.grade_min}–{g.grade_max}</p><p>{g.description}</p><p>{date(g.meeting_at)} · {g.duration_minutes} minutes</p><p>{g.delivery_mode.replaceAll("_", " ")} · {g.member_count}/{g.max_members} members</p>
+      {!id ? <Link className={styles.link} href={`/study-groups/${g.id}`}>View study group</Link> : <>
+        {g.membership_status === "active" ? <><p className={styles.success}>{g.is_owner ? "You own this study group." : "You’re a member of this group."}</p>
+          {g.is_owner && g.status === "open" ? <ConnectedForm action={groupAction.bind(null, userId, g.id, "close")} label="Close study group" /> : <ConnectedForm action={groupAction.bind(null, userId, g.id, "leave")} label="Leave study group" />}</>
+          : g.membership_status === "removed" ? <p className={styles.note}>A moderator removed your membership.</p>
+          : g.status !== "open" || g.moderation_status !== "approved" || Date.parse(g.meeting_at) <= Date.now() ? <p className={styles.note}>This group is not accepting new members.</p>
+          : g.member_count >= g.max_members ? <p className={styles.note}>This group is full.</p>
+          : !canParticipate ? <p className={styles.note}>Joining requires an eligible Smart Profile.</p> : <ConnectedForm action={groupAction.bind(null, userId, g.id, "join")} label="Join study group" />}
+        <section><h3>Meeting details</h3>{details?.meeting ? <>{details.meeting.location_details && <p>{details.meeting.location_details}</p>}{details.meeting.meeting_url && <SafeExternalLink href={details.meeting.meeting_url}>Open online meeting</SafeExternalLink>}</> : <p>Join an approved group to see its private meeting place or online link.</p>}</section>
+        {details?.meeting && !!details.participants.length && <section><h3>Group participation</h3>{details.participants.map((member, index) => <div className={styles.card} key={member.user_id}><p>{member.user_id === userId ? "You" : `Group member ${index + 1}`}{member.role === "owner" ? " · owner" : ""}</p>
+          {canParticipate && member.user_id !== userId && <Report action={reportAction.bind(null, userId, { groupId: g.id, memberUserId: member.user_id })} />}
+          {canModerate && member.role !== "owner" && <ConnectedForm action={moderationAction.bind(null, userId, "member", g.id, member.user_id)} label="Remove member" />}
+        </div>)}</section>}
+        {canParticipate && <Report action={reportAction.bind(null, userId, { groupId: g.id })} />}
+      </>}
+    </article>)}</div>
+  </ConnectedFrame>;
+}
+
+export async function ConnectedModeration() {
+  let userId: string, groups, reports;
+  try {
+    const client = await createClient();
+    const { data } = await client.auth.getUser();
+    if (!data.user || !(await accountAccess(client)).isStaff) return <ConnectedFrame><h1>Moderator access required.</h1><p className={styles.intro}>Only approved ConnectPHL staff can review this private queue.</p><Link className={styles.link} href="/home">Back to home</Link></ConnectedFrame>;
+    userId = data.user.id;
+    [groups, reports] = await Promise.all([groupSummaries(client), listReports(client)]);
+  } catch (error) { return <Unavailable error={error} />; }
+  return <ConnectedFrame><h1>Keep the community safe.</h1><h2>Student reports</h2>
+    {!reports.length && <p>No reports to review.</p>}
+    {reports.map(report => <article className={styles.card} key={report.id}><h3>{report.reason.replaceAll("_", " ")}</h3><p>{report.target_type} · {report.status}</p><p>{report.details || "No additional details."}</p><div className={styles.actions}>{(["reviewing", "resolved", "dismissed"] as const).map(status => <ConnectedForm key={status} action={moderationAction.bind(null, userId, "report", report.id, status)} label={`Mark ${status}`} />)}</div></article>)}
+    <h2>Study groups</h2>{!groups.length && <p>No groups to review.</p>}
+    {groups.map(group => <article className={styles.card} key={group.id}><h3>{group.title}</h3><p>{group.moderation_status} · {group.subject}</p><Link className={styles.link} href={`/study-groups/${group.id}`}>Review group</Link><div className={styles.actions}>{(["approved", "hidden", "pending"] as const).map(status => <ConnectedForm key={status} action={moderationAction.bind(null, userId, "group", group.id, status)} label={status === "approved" ? "Approve group" : status === "hidden" ? "Hide group" : "Return to review"} />)}</div></article>)}
+  </ConnectedFrame>;
+}
+
+export async function ConnectedTerms() {
+  let agreement;
+  try { agreement = await loadSensitiveAgreement(await createClient()); }
+  catch (error) { return <Unavailable error={error} />; }
+  return <ConnectedFrame><h1>Terms &amp; privacy</h1>{agreement ? <article className={styles.card}><h2>{agreement.title}</h2><p>Version {agreement.version}</p><div className="whitespace-pre-wrap">{agreement.body}</div></article> : <p className={styles.note}>ConnectPHL has not published its sensitive-data agreement yet. Profile setup will remain unavailable until it is published. You can still browse as a guest.</p>}<Link className={styles.link} href="/profile">Back to Smart Profile</Link></ConnectedFrame>;
+}
+
+export async function ConnectedPlanner() {
+  try {
+    const client = await createClient();
+    const { data } = await client.auth.getUser();
+    if (!data.user) return <ConnectedPlannerForm initialSlots={[]} />;
+    const access = await accountAccess(client);
+    if (!access.canUseProfile) return <ConnectedPlannerForm key={data.user.id} initialSlots={[]} />;
+    const slots = await loadAvailability(client);
+    return <ConnectedPlannerForm key={data.user.id} initialSlots={slots} saveAction={saveAvailabilityAction.bind(null, data.user.id)} />;
+  } catch (error) { return <ConnectedFrame><p className={styles.note}>{errorMessage(error)} You can still plan on this device.</p><ConnectedPlannerForm initialSlots={[]} /></ConnectedFrame>; }
+}

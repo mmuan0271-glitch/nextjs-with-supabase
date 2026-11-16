@@ -1,5 +1,9 @@
 # Supabase implementation for the six MVP priorities
 
+Update: [Connected MVP review branch](supabase-connected-mvp.md) now wires these
+repositories to the app behind an explicit build-time mode. The default remains
+the isolated fictional preview; no hosted migration has been applied.
+
 This branch contains two separate implementations:
 
 - The active hosted preview uses fictional account selections, program fixtures,
@@ -101,7 +105,8 @@ cannot retarget the operation. Neither caller-provided user IDs nor metadata
 roles determine actor ownership or moderator authority. SQL remains the final
 authorization boundary even if a client skips a form or changes a request.
 
-These modules are deliberately not wired to the fictional cookie personas. A
+The real mode connects these modules to authenticated server actions, separately
+from fictional cookie personas. A
 demo cookie must never be translated into a real Auth UUID or an admin database
 client. A reviewed release must switch the active routes to authenticated user
 clients and these repositories, replace sample lists with curated catalog rows,

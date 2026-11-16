@@ -3,11 +3,16 @@
 import { cn } from "@/lib/utils";
 import { PasswordField } from "@/components/connect/password-field";
 import { useMainAppDemo } from "@/components/connect/main-app-demo";
-import { SAMPLE_EMAIL, SAMPLE_PASSWORD } from "@/lib/main-app-demo";
+import { IS_MAIN_APP_TERMS_DEMO, SAMPLE_EMAIL, SAMPLE_PASSWORD } from "@/lib/main-app-demo";
+import { SupabaseLoginForm } from "./connect/supabase-login-form";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
-export function LoginForm({
+export function LoginForm({ nextHref, ...props }: React.ComponentPropsWithoutRef<"div"> & { nextHref?: string }) {
+  return IS_MAIN_APP_TERMS_DEMO ? <DemoLoginForm {...props} /> : <SupabaseLoginForm nextHref={nextHref} {...props} />;
+}
+
+function DemoLoginForm({
   className,
   ...props
 }: React.ComponentPropsWithoutRef<"div">) {
