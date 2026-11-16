@@ -25,6 +25,13 @@ This JSON changes subjects/body only. It does not enable notification types, sig
 
 The preview adds nine public provider-resource links, alongside labeled fictional programs. College Board SAT/AP/BigFuture links are included. Provider pages were blocked by workspace networking, so current availability, fees, account terms and enrollment were not verified here. They are not published as verified production program records. No scholarship, admission place, deadline, partnership, fee or local program session is invented.
 
+Connected mode includes these general public study links too, maintained in
+`lib/study-resources.ts` and reviewed with the app code. It labels them as external
+resources, includes them in search/interest filtering, and omits duplicates of
+existing catalog application URLs. Supabase program records retain their backend
+eligibility checks. Publishing these links does not seed a program placement or
+require a fake provider/group record in the database.
+
 Six fictional study groups can be tried in the isolated preview, and eight reusable group-topic starters prefill real creation fields. Topic starters are not existing meetings. Connected mode still requires a real eligible host, future meeting details and staff approval before a group can be joined. No fake production group/member rows are seeded.
 
 Preferences add interests, a main goal and optional GPA. Private atomic saves require the verified actor and current explicit consent. Program options can be searched, filtered by shared interests/availability, and ordered by interest overlap. Guests keep basic browsing. Eligibility is applied before records reach client-side filtering. The connected calendar uses stored program sessions; none currently exist in the live catalog.
