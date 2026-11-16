@@ -63,7 +63,7 @@ export function MainAppDemoProvider({ children }: { children: ReactNode }) {
         <details className={styles.demoOptions}>
           <summary>Demo options</summary>
           <div className={styles.optionsPanel}>
-            <p>Fictional profiles, programs, and groups. No real accounts, emails, or applications.</p>
+            <p>Sample profiles, programs, and groups. Resource links open provider websites. No real accounts, emails, or applications.</p>
             <Link href={profileHref(undefined,true)} onClick={event => { event.currentTarget.closest("details")!.open = false; }}>Switch sample profile</Link>
             <Link href={profileHref("/moderation",true)} onClick={event => { event.currentTarget.closest("details")!.open = false; }}>Try the moderator view</Link>
             <button type="button" disabled={!ready} onClick={async event => {

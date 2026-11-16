@@ -12,6 +12,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { accountHref } from "@/lib/auth/journey";
+import { StudentRegistrationFields } from "./connect/student-registration-fields";
+import { isEligibleStudent, STUDENT_ELIGIBILITY_MESSAGE } from "@/lib/auth/student-eligibility";
 
 export function SignUpForm({ agreement, nextHref = "/profile", ...props }: React.ComponentPropsWithoutRef<"div"> & { agreement?: SensitiveAgreement | null; nextHref?: string }) {
   return IS_MAIN_APP_TERMS_DEMO ? <DemoSignUpForm nextHref={nextHref} {...props} /> : <SupabaseSignUpForm agreement={agreement ?? null} nextHref={nextHref} {...props} />;
@@ -24,6 +26,8 @@ function DemoSignUpForm({
 }: React.ComponentPropsWithoutRef<"div"> & { nextHref: string }) {
   const demo = useMainAppDemo();
   const [error, setError] = useState<string | null>(null);
+  const [age, setAge] = useState("15");
+  const [grade, setGrade] = useState("10");
   const router = useRouter();
   const errorId = error ? "signup-error" : undefined;
 
@@ -31,6 +35,10 @@ function DemoSignUpForm({
     e.preventDefault();
     if (!demo.ready) return;
     setError(null);
+    if (!isEligibleStudent(Number(age), Number(grade))) {
+      setError(STUDENT_ELIGIBILITY_MESSAGE);
+      return;
+    }
     if (!demo.accepted) {
       setError("Please read and accept the agreement to create your sample account, or continue as a guest.");
       return;
@@ -46,8 +54,10 @@ function DemoSignUpForm({
         Join ConnectPHL and discover what’s possible.
       </p>
       <p className={styles.note}>Try this form with the sample details below. Signup is simulated in this preview.</p>
+      <p className={styles.note}><Link href="/preview/auth-emails" className="auth-link">Preview the ConnectPHL emails</Link></p>
       <form onSubmit={handleSignUp} method="post">
         <div className="auth-fields">
+          <StudentRegistrationFields age={age} grade={grade} onAgeChange={setAge} onGradeChange={setGrade} />
           <div className="auth-field">
             <label className="auth-label" htmlFor="signup-email">
               Email

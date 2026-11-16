@@ -17,6 +17,12 @@ import { RememberCategory } from "./journey-navigation";
 import styles from "./study-groups.module.css";
 import { accountHref } from "@/lib/auth/journey";
 import { AgreementBody } from "./agreement-body";
+import { MatchingPreferencesEditor } from "./matching-preferences";
+import { saveMatchingPreferencesAction } from "@/lib/mvp/actions";
+import { MATCHING_GOALS } from "@/lib/matching";
+import {ProgramOptions} from "./program-options";
+import {StudyGroupStarters} from "./study-group-starters";
+import {studyGroupStarter} from "@/lib/study-group-starters";
 
 export function ConnectedFrame({ children }: { children: ReactNode }) {
   return <div className={styles.page}><div className={styles.frame}>
@@ -48,27 +54,30 @@ export async function ConnectedProfile({ returnTo, edit }: { returnTo?: JourneyR
     access = await accountAccess(client);
   }
   catch (error) { return error instanceof ProfileError && error.code === "auth" ? <ProfileGate signedIn={false} next={returnTo?.href ?? "/profile"} /> : <Unavailable error={error} />; }
-  const { profile, agreement, userId } = state;
+  const { profile, agreement, userId, registration } = state;
   const needsReview = !!profile && !access.canUseProfile;
   const showForm = !profile || edit || needsReview;
   const canReturn = !returnTo?.href.startsWith("/study-groups") || access.canUseProfile || access.isStaff;
   return <ConnectedFrame><h1>{profile ? "Your Smart Profile." : "Find what fits you."}</h1>
     <p className={styles.intro}>Your age, grade, and five-digit ZIP help match programs to you. Your profile is private. We don’t request GPS or your home address.</p>
-    {needsReview && <p className={styles.note} role="status">Your profile needs a review before joining groups. Read and accept the current agreement below. Students under 13 also need verified guardian approval.</p>}
+    {needsReview && <p className={styles.note} role="status">Your profile needs a review before joining groups. Student profiles require ages 13–19, grades 9–12, and acceptance of the current agreement.</p>}
     {profile && <section className={styles.card}><h2>Saved profile</h2><p>Age {profile.age} · Grade {profile.gradeLevel} · ZIP {profile.zipCode}</p><Link className={styles.link} href={profileHref(returnTo?.href, true)}>Edit profile</Link></section>}
     {showForm && (agreement ? <ConnectedForm action={saveProfileAction.bind(null, userId, profile ? "update" : "create")} label={profile ? "Save profile changes" : "Save Smart Profile"} successHref={profileHref(returnTo?.href)}>
       <p className={styles.note}>1. Enter your details. 2. Read and accept the agreement. 3. Save your profile to continue.</p>
       <div className={styles.fields}>
-        <div className={styles.field}><label htmlFor="profile-age">Age</label><input id="profile-age" name="age" type="number" required min={1} max={120} defaultValue={profile?.age} /></div>
-        <div className={styles.field}><label htmlFor="profile-grade">Grade</label><select id="profile-grade" name="gradeLevel" required defaultValue={profile?.gradeLevel ?? ""}><option value="" disabled>Choose your grade</option>{Array.from({ length: 12 }, (_, index) => <option key={index} value={index + 1}>Grade {index + 1}</option>)}</select></div>
+        <div className={styles.field}><label htmlFor="profile-age">Age</label><input id="profile-age" name="age" type="number" required min={13} max={19} defaultValue={profile?.age ?? registration?.age} /></div>
+        <div className={styles.field}><label htmlFor="profile-grade">Grade</label><select id="profile-grade" name="gradeLevel" required defaultValue={profile?.gradeLevel ?? registration?.gradeLevel ?? ""}><option value="" disabled>Choose your grade</option>{[9,10,11,12].map(value => <option key={value} value={value}>Grade {value}</option>)}</select></div>
       </div>
       <div className={styles.field}><label htmlFor="profile-zip">Five-digit ZIP code</label><input id="profile-zip" name="zipCode" type="text" inputMode="numeric" autoComplete="postal-code" required pattern="[0-9]{5}" minLength={5} maxLength={5} defaultValue={profile?.zipCode} /></div>
-      <p className={styles.note}>Students under 13 need verified guardian approval before a profile can be saved. You can always browse as a guest.</p>
+      <p className={styles.note}>Student profiles are for ages 13–19 in grades 9–12. You can always browse as a guest.</p>
       <details className={styles.card}><summary>{agreement.title} · {agreement.version}</summary><AgreementBody title={agreement.title} body={agreement.body} /></details>
       <input type="hidden" name="agreementId" value={agreement.id} />
       <label className="flex items-start gap-3 text-sm leading-6"><input name="acceptSensitiveTerms" type="checkbox" required className="mt-1 h-5 w-5 shrink-0" />I have read and explicitly accept this sensitive-data agreement.</label>
     </ConnectedForm> : <p className={styles.note} role="status">Profile setup will open when ConnectPHL publishes its sensitive-data agreement. You can continue browsing without a profile.</p>)}
     {profile && edit && !needsReview && <Link className={styles.link} href={profileHref(returnTo?.href)}>Cancel profile changes</Link>}
+    {profile&&access.canUseProfile&&agreement&&<MatchingPreferencesEditor initial={state.preferences} agreementId={agreement.id} action={saveMatchingPreferencesAction.bind(null,userId)}/>}
+    {state.preferences.goal&&<p className={styles.note}>Your goal: {MATCHING_GOALS.find(goal=>goal.id===state.preferences.goal)?.name}. <Link className={styles.link} href={`/programs?category=${MATCHING_GOALS.find(goal=>goal.id===state.preferences.goal)?.category??"education"}`}>Explore options for this goal</Link></p>}
+    {access.isStaff&&<Link className={styles.link} href="/moderation">Open moderator queue</Link>}
     <section className={styles.card}><h2>Choose your next step</h2><nav className={styles.actions} aria-label="After Smart Profile">
       {returnTo && canReturn ? <Link className={styles.button} href={returnTo.href}>{returnTo.action}</Link> : <Link className={styles.button} href="/home">Next: choose a category</Link>}
       <Link className={styles.link} href="/programs?category=education">Explore programs</Link><Link className={styles.link} href="/planner">Plan my week</Link>{(access.canUseProfile || access.isStaff) && <Link className={styles.link} href="/study-groups">Study groups</Link>}
@@ -113,12 +122,13 @@ export async function ConnectedPrograms({ category, id }: { category: JourneyCat
     {id ? <Link className={styles.link} href={`/programs?category=${selected}`}>Back to {CATEGORY_LABELS[selected]}</Link> : <ProgramTabs category={selected} />}
     {!id && <><h2>{CATEGORY_LABELS[selected]}</h2><p>{programs.length} {programs.length === 1 ? "program" : "programs"}</p></>}
     {!programs.length && <section className={styles.card}><h2>No published programs match yet.</h2><p>Try another category or check back as reviewed programs are added.</p><Link className={styles.link} href={profileHref(`/programs?category=${selected}`)}>Review your matching profile</Link></section>}
-    <div className={styles.grid}>{programs.map(p => <article className={styles.card} key={p.program_id}>
+    <ProgramOptions controls={!id} items={programs.map(p => ({id:p.program_id,searchText:`${p.title} ${p.summary} ${p.organization_name} ${p.program_type}`,interestCount:Number(p.matching_interest_count),scheduleMatch:p.schedule_match,card:<article className={styles.card} key={p.program_id}>
       {!id && <h3><Link href={`/programs/${p.program_id}`}>{p.title}</Link></h3>}<p>{p.organization_name} · {p.program_type.replaceAll("_", " ")}</p><p>{p.summary}</p><ProgramFacts program={p} />
       {id ? <><SafeExternalLink href={p.source_url}>Read provider information</SafeExternalLink>{p.application_url && <SafeExternalLink href={p.application_url}>Visit program website</SafeExternalLink>}
         {canReport && actor ? <Report action={reportAction.bind(null, actor.id, { programId: p.program_id })} /> : <p><Link className={styles.link} href={profileHref(`/programs/${p.program_id}`)}>Set up your profile</Link> to report a concern.</p>}</> : <Link className={styles.link} href={`/programs/${p.program_id}`}>View details</Link>}
-    </article>)}</div>
+    </article>}))}/>
     {selected === "education" && <Link className={styles.link} href="/study-groups">Learn together in a study group</Link>}
+    {selected === "education"&&!id&&<StudyGroupStarters/>}
   </ConnectedFrame>;
 }
 
@@ -129,9 +139,10 @@ function Report({ action }: { action: ConnectedAction }) {
   </ConnectedForm></details>;
 }
 
-export async function ConnectedGroups({ id, create = false }: { id?: string; create?: boolean }) {
+export async function ConnectedGroups({ id, create = false,starterId }: { id?: string; create?: boolean;starterId?:string }) {
   let state, groups, details, canModerate = false, canParticipate = false;
-  const next = create ? "/study-groups/new" : id ? `/study-groups/${id}` : "/study-groups";
+  const starter=studyGroupStarter(starterId);
+  const next = create ? `/study-groups/new${starter?`?template=${starter.id}`:""}` : id ? `/study-groups/${id}` : "/study-groups";
   try {
     const client = await createClient();
     const { data } = await client.auth.getUser();
@@ -146,10 +157,11 @@ export async function ConnectedGroups({ id, create = false }: { id?: string; cre
   } catch (error) { return <Unavailable error={error} />; }
   if (id && !groups.length) notFound();
   const userId = state.userId;
-  if (create) return <ConnectedFrame><Link className={styles.link} href="/study-groups">Back to study groups</Link><h1>Create a study group.</h1><ConnectedForm action={createGroupAction.bind(null, userId)} label="Create study group"><ConnectedGroupFields grade={state.profile!.gradeLevel} /></ConnectedForm></ConnectedFrame>;
+  if (create) return <ConnectedFrame><Link className={styles.link} href="/study-groups">Back to study groups</Link><h1>Create a study group.</h1><ConnectedForm action={createGroupAction.bind(null, userId)} label="Create study group"><ConnectedGroupFields grade={state.profile!.gradeLevel} starterId={starter?.id}/></ConnectedForm></ConnectedFrame>;
   return <ConnectedFrame><h1>{id ? groups[0].title : "Learn better, together."}</h1><p className={styles.intro}>Find a study group that fits your grade and subject. Meeting details are limited to approved access.</p>
     <nav className={styles.actions}><Link className={styles.link} href="/study-groups">All study groups</Link><Link className={styles.button} href="/study-groups/new">Create a study group</Link></nav>
-    {!groups.length && <p className={styles.note}>No study groups match your profile yet. You can create one for moderator review.</p>}
+    {!groups.length && <p className={styles.note}>No study groups match your profile yet. Choose a topic below to start one for moderator review.</p>}
+    {!id&&<StudyGroupStarters interests={state.preferences.interestIds}/>}
     <div className={styles.grid}>{groups.map(g => <article className={styles.card} key={g.id}>
       <span className={styles.badge}>{g.moderation_status} · {g.status}</span>{!id && <h2><Link href={`/study-groups/${g.id}`}>{g.title}</Link></h2>}
       <p>{g.subject} · Grades {g.grade_min}–{g.grade_max}</p><p>{g.description}</p><p>{date(g.meeting_at)} · {g.duration_minutes} minutes</p><p>{g.delivery_mode.replaceAll("_", " ")} · {g.member_count}/{g.max_members} members</p>

@@ -1,6 +1,7 @@
 import "server-only";
 import { cookies } from "next/headers";
-import { DEMO_PERSONAS, DEMO_PROFILE_COOKIE } from "./demo-personas";
+import { DEMO_PERSONAS, DEMO_PROFILE_COOKIE,DEMO_PREFERENCES_COOKIE } from "./demo-personas";
+import {validateMatchingPreferences} from "./matching";
 import { DEMO_AGREEMENT_VERSION } from "./demo-agreement";
 export type { DemoPersona } from "./demo-personas";
 
@@ -12,5 +13,8 @@ export async function getDemoProfile() {
 }
 export async function getDemoEligibilityProfile() {
   const p = await getDemoProfile();
-  return p ? { age: p.age, grade_level: p.grade_level, zip_code: p.zip_code } : undefined;
+  let gpa:number|null=null;
+  const raw=(await cookies()).get(DEMO_PREFERENCES_COOKIE)?.value;
+  if(p&&raw&&raw.length<1500)try{const saved=JSON.parse(raw);if(saved.actor===p.id)gpa=validateMatchingPreferences(saved.preferences).gpa;}catch{}
+  return p ? { age: p.age, grade_level: p.grade_level, zip_code: p.zip_code,gpa } : undefined;
 }

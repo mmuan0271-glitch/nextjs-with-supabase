@@ -8,13 +8,14 @@ cream/slate theme and do not claim to reproduce that reference.
 
 ## Deployment modes
 
-- Feature preview/local default: fictional preview. The existing sample accounts, programs, calendar,
+- Vercel feature previews always use isolated demo mode, even if a shared public
+  mode variable requests Supabase. Local development defaults to the preview. Sample accounts, programs, calendar,
   groups and moderation remain available without creating accounts, sending
   emails, or accessing live student data. Production Supabase variables alone
   cannot enable connected actions.
 - Vercel production always uses real Supabase Auth. The server/browser mode is
   bound by `next.config.ts`; a stale demo variable cannot disable real accounts.
-- Connected tests outside production explicitly opt in with
+- Connected tests outside Vercel previews explicitly opt in with
   `NEXT_PUBLIC_CONNECTPHL_MODE=supabase`, plus the
   public Supabase URL and publishable/anon key. Auth forms use Supabase Auth;
   profile, catalog, groups, availability and reports use authenticated server

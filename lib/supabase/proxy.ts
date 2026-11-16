@@ -13,6 +13,7 @@ export async function updateSession(request: NextRequest) {
   // Auth callbacks. Keep this deterministic even if Vercel injects real config.
   if (IS_MAIN_APP_TERMS_DEMO) {
     const isDemoMutation = path === "/api/demo/profile"
+      || path === "/api/demo/preferences"
       || path === "/api/demo/groups" || path.startsWith("/api/demo/groups/")
       || path === "/api/demo/reports" || path.startsWith("/api/demo/reports/");
     if (isDemoMutation && request.method === "POST") return supabaseResponse;

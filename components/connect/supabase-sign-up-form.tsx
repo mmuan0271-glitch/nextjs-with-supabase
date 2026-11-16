@@ -10,6 +10,8 @@ import type { SensitiveAgreement } from "@/lib/profiles/repository";
 import styles from "./signup-consent-demo.module.css";
 import { accountHref } from "@/lib/auth/journey";
 import { AgreementBody } from "./agreement-body";
+import { StudentRegistrationFields } from "./student-registration-fields";
+import { isEligibleStudent, STUDENT_ELIGIBILITY_MESSAGE } from "@/lib/auth/student-eligibility";
 
 export function SupabaseSignUpForm({
   agreement,
@@ -23,6 +25,8 @@ export function SupabaseSignUpForm({
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [accepted, setAccepted] = useState(false);
+  const [age, setAge] = useState("");
+  const [grade, setGrade] = useState("");
   const router = useRouter();
   const errorId = error ? "signup-error" : undefined;
 
@@ -31,6 +35,12 @@ export function SupabaseSignUpForm({
     if (isLoading) return;
     setIsLoading(true);
     setError(null);
+
+    if (!isEligibleStudent(Number(age), Number(grade))) {
+      setError(STUDENT_ELIGIBILITY_MESSAGE);
+      setIsLoading(false);
+      return;
+    }
 
     if (!agreement || !accepted) {
       setError("Read and accept the published sensitive-data agreement before creating an account.");
@@ -56,6 +66,7 @@ export function SupabaseSignUpForm({
         email: email.trim(),
         password,
         options: {
+          data: { connectphl_age: Number(age), connectphl_grade_level: Number(grade) },
           emailRedirectTo: `${window.location.origin}/auth/callback?${new URLSearchParams({ next: nextHref })}`,
         },
       });
@@ -82,6 +93,7 @@ export function SupabaseSignUpForm({
       <p className="auth-demo-note">After confirming your email, complete your Smart Profile and read the sensitive-data agreement. <Link href="/terms?from=signup" target="_blank" rel="noreferrer" className="auth-link" aria-label="Terms & Privacy, opens in a new tab">Terms &amp; Privacy</Link></p>
       <form method="post" onSubmit={handleSignUp} aria-busy={isLoading}>
         <div className="auth-fields">
+          <StudentRegistrationFields age={age} grade={grade} onAgeChange={setAge} onGradeChange={setGrade} />
           <div className="auth-field">
             <label className="auth-label" htmlFor="signup-email">
               Email

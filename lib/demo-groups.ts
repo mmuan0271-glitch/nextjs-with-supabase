@@ -37,12 +37,16 @@ export function initialDemoWorkspace():DemoWorkspace{
   return {version:1,reports:[],groups:[
     {id:"sample-algebra-circle",title:"Algebra practice circle",subject:"Math",gradeMin:9,gradeMax:11,meetingAt:nextWeek,durationMinutes:60,deliveryMode:"online",maxMembers:4,status:"open",moderationStatus:"approved",createdBy:owner,members:[{userId:owner,label:"Sample student · 16",status:"active",role:"owner"}],meetingUrl:"https://example.org/sample-algebra-room"},
     {id:"sample-biology-review",title:"Biology review team",subject:"Science",gradeMin:10,gradeMax:12,meetingAt:nextWeek,durationMinutes:45,deliveryMode:"in_person",maxMembers:2,status:"open",moderationStatus:"approved",createdBy:"sample-student-owner",members:[{userId:"sample-student-owner",label:"Sample group owner",status:"active",role:"owner"},{userId:"sample-second-member",label:"Sample group member",status:"active",role:"member"}],locationDetails:"Fictional public library study room · never a home address"},
+    {id:"sample-sat-math",title:"SAT Math practice partners",subject:"SAT Math",gradeMin:9,gradeMax:12,meetingAt:nextWeek,durationMinutes:60,deliveryMode:"online",maxMembers:6,status:"open",moderationStatus:"approved",createdBy:owner,members:[{userId:owner,label:"Sample student · 16",status:"active",role:"owner"}],meetingUrl:"https://example.org/sample-sat-math"},
+    {id:"sample-sat-reading",title:"SAT Reading & Writing circle",subject:"SAT Reading and Writing",gradeMin:9,gradeMax:12,meetingAt:nextWeek,durationMinutes:45,deliveryMode:"online",maxMembers:6,status:"open",moderationStatus:"approved",createdBy:owner,members:[{userId:owner,label:"Sample student · 16",status:"active",role:"owner"}],meetingUrl:"https://example.org/sample-sat-reading"},
+    {id:"sample-ap-history",title:"AP history review circle",subject:"AP History",gradeMin:9,gradeMax:12,meetingAt:nextWeek,durationMinutes:60,deliveryMode:"online",maxMembers:6,status:"open",moderationStatus:"approved",createdBy:owner,members:[{userId:owner,label:"Sample student · 16",status:"active",role:"owner"}],meetingUrl:"https://example.org/sample-ap-history"},
+    {id:"sample-college-planning",title:"College planning check-in",subject:"College Planning",gradeMin:9,gradeMax:12,meetingAt:nextWeek,durationMinutes:45,deliveryMode:"online",maxMembers:6,status:"open",moderationStatus:"approved",createdBy:owner,members:[{userId:owner,label:"Sample student · 16",status:"active",role:"owner"}],meetingUrl:"https://example.org/sample-college-planning"},
   ]};
 }
 function validWorkspace(value:unknown):value is DemoWorkspace{
  if(!value||typeof value!=="object")return false;
  const w=value as DemoWorkspace;
- return w.version===1&&Array.isArray(w.groups)&&w.groups.length<=6&&Array.isArray(w.reports)&&w.reports.length<=12
+ return w.version===1&&Array.isArray(w.groups)&&w.groups.length<=10&&Array.isArray(w.reports)&&w.reports.length<=12
  &&w.groups.every(g=>g&&typeof g.id==="string"&&g.id.length<=80&&typeof g.title==="string"&&g.title.length<=80&&typeof g.subject==="string"&&g.subject.length<=60&&Number.isInteger(g.gradeMin)&&Number.isInteger(g.gradeMax)&&g.gradeMin>=1&&g.gradeMax<=12&&g.gradeMax>=g.gradeMin&&typeof g.meetingAt==="string"&&Number.isFinite(Date.parse(g.meetingAt))&&Number.isInteger(g.durationMinutes)&&g.durationMinutes>=15&&g.durationMinutes<=240&&Number.isInteger(g.maxMembers)&&g.maxMembers>=2&&g.maxMembers<=8&&["open","closed"].includes(g.status)&&["pending","approved","hidden"].includes(g.moderationStatus)&&["online","in_person","hybrid"].includes(g.deliveryMode)&&typeof g.createdBy==="string"&&Array.isArray(g.members)&&g.members.length<=16&&g.members.every(m=>m&&typeof m.userId==="string"&&typeof m.label==="string"&&m.label.length<=80&&["active","left","removed"].includes(m.status)&&["owner","member"].includes(m.role))&&(!g.meetingUrl||safeHttps(g.meetingUrl))&&(!g.locationDetails||(typeof g.locationDetails==="string"&&g.locationDetails.length<=220)))
  &&w.reports.every(r=>r&&typeof r.id==="string"&&typeof r.reporterId==="string"&&["group","member","program"].includes(r.targetType)&&typeof r.targetId==="string"&&r.targetId.length<=80&&typeof r.reason==="string"&&r.reason.length<=50&&typeof r.details==="string"&&r.details.length<=300&&["open","reviewing","resolved","dismissed"].includes(r.status)&&typeof r.createdAt==="string");
 }
@@ -70,8 +74,8 @@ export function canViewMeeting(group:DemoGroup,actor?:DemoPersona){
 export function applyGroupAction(workspace:DemoWorkspace,actor:DemoPersona|undefined,input:Record<string,unknown>){
  const me=student(actor),action=input.action;
  if(action==="create"){
-  if(workspace.groups.length>=6)return fail("This preview supports four new sample groups. Restart the demo to create more.",409);
-  const gradeMin=integer(input.gradeMin,"Minimum grade",1,12),gradeMax=integer(input.gradeMax,"Maximum grade",gradeMin,12);
+  if(workspace.groups.length>=10)return fail("This preview supports four new sample groups. Restart the demo to create more.",409);
+  const gradeMin=integer(input.gradeMin,"Minimum grade",9,12),gradeMax=integer(input.gradeMax,"Maximum grade",gradeMin,12);
   if(me.grade_level<gradeMin||me.grade_level>gradeMax)return fail("Your group's grade range must include your sample grade.");
   const meetingAt=text(input.meetingAt,"Meeting time",10,40),date=Date.parse(meetingAt);
   if(!Number.isFinite(date)||date<=Date.now())return fail("Choose a future meeting time.");

@@ -3,6 +3,8 @@ import "server-only";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { requireSupabaseConfig } from "../supabase/config";
 import { ProfileError, validateSmartProfileInput } from "./validation";
+import { isEligibleStudent, registrationEligibility, STUDENT_ELIGIBILITY_MESSAGE } from "../auth/student-eligibility";
+import { validateMatchingPreferences, type MatchingPreferences } from "../matching";
 
 export type SmartProfile = { userId: string; age: number; gradeLevel: number; zipCode: string };
 export type SensitiveAgreement = { id: string; version: string; title: string; body: string };
@@ -10,6 +12,7 @@ export type SensitiveAgreement = { id: string; version: string; title: string; b
 function profileError(error: unknown): ProfileError {
   if (error instanceof ProfileError) return error;
   const details = error && typeof error === "object" ? error as { code?: string; message?: string } : {};
+  if (/ages 13|grades 9|high.school/i.test(details.message ?? "")) return new ProfileError(STUDENT_ELIGIBILITY_MESSAGE, "invalid");
   if (/guardian approval/i.test(details.message ?? "")) {
     return new ProfileError("Verified guardian approval is required before saving an under-13 profile. You can continue as a guest.", "guardian");
   }
@@ -26,9 +29,7 @@ function profileError(error: unknown): ProfileError {
 function readProfile(row: unknown, userId: string): SmartProfile {
   if (!row || typeof row !== "object" || Array.isArray(row)) throw new ProfileError("We couldn’t confirm your saved profile.", "save");
   const p = row as Record<string, unknown>;
-  if (p.user_id !== userId || typeof p.age !== "number" || !Number.isInteger(p.age)
-    || p.age < 1 || p.age > 120 || typeof p.grade_level !== "number"
-    || !Number.isInteger(p.grade_level) || p.grade_level < 1 || p.grade_level > 12
+  if (p.user_id !== userId || typeof p.age!=="number" || typeof p.grade_level!=="number" || !isEligibleStudent(p.age, p.grade_level)
     || typeof p.zip_code !== "string" || !/^[0-9]{5}$/.test(p.zip_code)) {
     throw new ProfileError("We couldn’t confirm your saved profile.", "save");
   }
@@ -63,10 +64,36 @@ export async function loadSmartProfile(client: SupabaseClient) {
     if (error || !identity.user?.id) throw new ProfileError("Sign in to open your private profile.", "auth");
     const userId = identity.user.id;
     const { data, error: readError } = await client.from("profiles")
-      .select("user_id,age,grade_level,zip_code").eq("user_id", userId).maybeSingle();
+      .select("user_id,age,grade_level,zip_code,gpa,goal").eq("user_id", userId).maybeSingle();
     if (readError) throw profileError(readError);
-    return { userId, profile: data ? readProfile(data, userId) : null, agreement: await currentAgreement(client) };
+    const interests=await client.from("profile_interests").select("interest_id").eq("user_id",userId);
+    if(interests.error)throw profileError(interests.error);
+    const preferences=validateMatchingPreferences({gpa:data?.gpa==null?null:Number(data.gpa),goal:data?.goal??null,interestIds:(interests.data??[]).map(row=>row.interest_id)});
+    return { userId, profile: data ? readProfile(data, userId) : null,
+      preferences,registration: registrationEligibility(identity.user.user_metadata), agreement: await currentAgreement(client) };
   } catch (error) { throw profileError(error); }
+}
+
+export async function saveMatchingPreferences(client:SupabaseClient,value:MatchingPreferences,
+  consent:{agreementId:string;accepted:boolean},options:RepositoryOptions){
+  const preferences=validateMatchingPreferences(value);
+  if(!consent.accepted)throw new ProfileError("Accept the current agreement for optional matching details.","agreement");
+  const {data:session,error:sessionError}=await client.auth.getSession();
+  const token=session.session?.access_token;
+  if(sessionError||!token)throw new ProfileError("Sign in again to save your preferences.","auth");
+  const {data:identity,error}=await client.auth.getUser(token);
+  if(error||!identity.user?.id||identity.user.id!==options.expectedUserId)throw new ProfileError("Your signed-in account has changed. Reload before saving.","auth");
+  const config=options.createAuthorizedClient?null:requireSupabaseConfig();
+  const pinned=options.createAuthorizedClient?options.createAuthorizedClient(token):createClient(config!.url,config!.key,{accessToken:async()=>token,auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
+  const agreement=await currentAgreement(pinned);
+  if(!agreement||agreement.id!==consent.agreementId)throw new ProfileError("Read and accept the current published agreement.","agreement");
+  const result=await pinned.rpc("save_matching_preferences",{p_gpa:preferences.gpa,p_goal:preferences.goal,p_interest_ids:preferences.interestIds,p_document_id:agreement.id,p_accept_sensitive_terms:true});
+  if(result.error)throw profileError(result.error);
+  const row=Array.isArray(result.data)?result.data[0]:result.data;
+  if(!row||typeof row!=="object")throw new ProfileError("We couldn’t confirm your saved preferences.","save");
+  const saved=validateMatchingPreferences({gpa:row.gpa==null?null:Number(row.gpa),goal:row.goal??null,interestIds:row.interest_ids});
+  if(saved.gpa!==preferences.gpa||saved.goal!==preferences.goal||[...saved.interestIds].sort().join(",")!==[...preferences.interestIds].sort().join(","))throw new ProfileError("Reload your profile to check its saved preferences.","save");
+  return saved;
 }
 
 type RepositoryOptions = {

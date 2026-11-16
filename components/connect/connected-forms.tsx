@@ -7,6 +7,7 @@ import styles from "./study-groups.module.css";
 import { AvailabilityPlanner } from "./availability-planner";
 import { useJourney } from "./journey-navigation";
 import Link from "next/link";
+import {studyGroupStarter} from "@/lib/study-group-starters";
 
 export type ConnectedAction = (form: FormData) => Promise<ActionResult>;
 
@@ -59,16 +60,17 @@ export function ConnectedForm({ action, label, children, once = false, successHr
   </form>;
 }
 
-export function ConnectedGroupFields({ grade }: { grade: number }) {
+export function ConnectedGroupFields({ grade,starterId }: { grade: number;starterId?:string }) {
   const [mode, setMode] = useState("online");
+  const starter=studyGroupStarter(starterId);
   return <>
     <p className={styles.note}>Choose a public meeting place or an online meeting. Never enter a student’s home address. New groups need moderator approval before other students can join.</p>
-    <div className={styles.field}><label htmlFor="connected-title">Group title</label><input id="connected-title" name="title" required minLength={3} maxLength={120} placeholder="Algebra study circle" /></div>
-    <div className={styles.field}><label htmlFor="connected-subject">Subject</label><input id="connected-subject" name="subject" required minLength={2} maxLength={100} placeholder="Mathematics" /></div>
-    <div className={styles.field}><label htmlFor="connected-description">Description (optional)</label><textarea id="connected-description" name="description" maxLength={2000} /></div>
+    <div className={styles.field}><label htmlFor="connected-title">Group title</label><input id="connected-title" name="title" required minLength={3} maxLength={120} placeholder="Algebra study circle" defaultValue={starter?.title}/></div>
+    <div className={styles.field}><label htmlFor="connected-subject">Subject</label><input id="connected-subject" name="subject" required minLength={2} maxLength={100} placeholder="Mathematics" defaultValue={starter?.subject}/></div>
+    <div className={styles.field}><label htmlFor="connected-description">Description (optional)</label><textarea id="connected-description" name="description" maxLength={2000} defaultValue={starter?.description}/></div>
     <div className={styles.fields}>
-      <div className={styles.field}><label htmlFor="connected-grade-min">Minimum grade</label><input id="connected-grade-min" name="gradeMin" type="number" required min={1} max={12} defaultValue={grade} /></div>
-      <div className={styles.field}><label htmlFor="connected-grade-max">Maximum grade</label><input id="connected-grade-max" name="gradeMax" type="number" required min={1} max={12} defaultValue={grade} /></div>
+      <div className={styles.field}><label htmlFor="connected-grade-min">Minimum grade</label><input id="connected-grade-min" name="gradeMin" type="number" required min={9} max={12} defaultValue={grade} /></div>
+      <div className={styles.field}><label htmlFor="connected-grade-max">Maximum grade</label><input id="connected-grade-max" name="gradeMax" type="number" required min={9} max={12} defaultValue={grade} /></div>
     </div>
     <div className={styles.field}><label htmlFor="connected-meeting">Meeting time (your device timezone)</label><input id="connected-meeting" name="meetingAt" type="datetime-local" required /></div>
     <div className={styles.fields}>

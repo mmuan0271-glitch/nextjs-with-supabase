@@ -1,3 +1,4 @@
+import {studyGroupStarter} from "./study-group-starters";
 export type JourneyCategory = "education" | "opportunities" | "activities";
 export const CATEGORY_LABELS: Record<JourneyCategory, string> = {
   education: "Education", opportunities: "Opportunities", activities: "Activities",
@@ -13,6 +14,10 @@ export function journeyReturn(value: unknown): JourneyReturn | undefined {
   try { url = new URL(value, "https://connectphl.invalid"); } catch { return; }
   if (url.origin !== "https://connectphl.invalid") return;
   const path = url.pathname;
+  if(path==="/study-groups/new"){
+    const starter=studyGroupStarter(url.searchParams.get("template"));
+    return {href:starter?`${path}?template=${starter.id}`:path,label:"Back to group setup",action:"Continue creating your group"};
+  }
   if (path === "/programs") {
     const category = url.searchParams.get("category");
     const id: JourneyCategory = category === "opportunities" || category === "activities" ? category : "education";

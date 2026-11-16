@@ -1,7 +1,9 @@
 import "server-only";
+import {STUDY_RESOURCES} from "./study-resources";
+import {EMPTY_PREFERENCES,type MatchingPreferences} from "./matching";
 
 export type ProgramCategory = "education" | "opportunities" | "activities";
-export type EligibilityProfile = { age: number; grade_level: number; zip_code: string };
+export type EligibilityProfile = { age: number; grade_level: number; zip_code: string;gpa?:number|null };
 export type SampleProgram = {
   id: string;
   category: ProgramCategory;
@@ -21,8 +23,12 @@ export type SampleProgram = {
   schedule: string;
   deadline: string;
   application: string;
+  resourceUrl?:string;
+  interestIds?:string[];
+  sampleSlots?:string[];
+  minimumGpa?:number;
 };
-export type VisibleProgram = SampleProgram & { residencyWarning: string | null };
+export type VisibleProgram = SampleProgram & { residencyWarning: string | null;matchingInterestCount:number };
 
 export const PROGRAM_CATEGORIES: {id: ProgramCategory; label: string; description: string}[] = [
   {id: "education", label: "Education", description: "Find support for your next learning goal."},
@@ -34,8 +40,9 @@ export const PROGRAM_CATEGORIES: {id: ProgramCategory; label: string; descriptio
 // verified providers and have no real application links. Keep them server-only:
 // restricted program metadata must not be included in the browser bundle.
 const SAMPLE_PROGRAMS: SampleProgram[] = [
+  ...STUDY_RESOURCES.map(resource=>({id:resource.id,category:resource.category,title:resource.title,organization:resource.provider,type:"Study resource",summary:resource.summary,description:resource.summary,minimumAge:0,maximumAge:120,minimumGrade:1,maximumGrade:12,eligibleZips:[],cost:"Open the provider for current access and account requirements",delivery:"Online",location:"Provider website",schedule:"Self-paced resource; no session times listed",deadline:"No application deadline listed",application:"This link opens an external study resource. It does not submit an application, enroll you, transfer your Smart Profile, or guarantee admission or funding.",resourceUrl:resource.url,interestIds:resource.interests})),
   {
-    id: "sample-neighborhood-tutoring", category: "education", title: "Neighborhood tutoring circle",
+    id: "sample-neighborhood-tutoring", category: "education", title: "Neighborhood tutoring circle",interestIds:["academic-support","stem"],sampleSlots:["2:16","4:16"],
     organization: "Sample Learning Collective", type: "Tutoring",
     summary: "Build confidence in math and reading with a small group.",
     description: "This fictional program shows how a tutoring listing would explain the support students receive. A small-group session includes practice time and help with questions from school.",
@@ -45,7 +52,7 @@ const SAMPLE_PROGRAMS: SampleProgram[] = [
     application: "A verified provider’s application instructions would appear here. This sample does not accept applications.",
   },
   {
-    id: "sample-stem-certification", category: "education", title: "STEM skills lab",
+    id: "sample-stem-certification", category: "education", title: "STEM skills lab",interestIds:["stem"],sampleSlots:["6:10","6:11"],minimumGpa:3,
     organization: "Sample Skills Studio", type: "Certification preparation",
     summary: "Try hands-on projects and explore a technical certification path.",
     description: "This fictional listing demonstrates a low-cost course. Students would learn through guided projects and receive information about possible next steps in training.",
@@ -55,7 +62,7 @@ const SAMPLE_PROGRAMS: SampleProgram[] = [
     application: "A real listing would link to the provider’s reviewed application page. No application is available for this fictional program.",
   },
   {
-    id: "sample-youth-mentorship", category: "opportunities", title: "Youth career mentorship",
+    id: "sample-youth-mentorship", category: "opportunities", title: "Youth career mentorship",interestIds:["college-careers"],sampleSlots:["3:16"],
     organization: "Sample Future Network", type: "Mentorship",
     summary: "Explore careers with a mentor and plan a small personal project.",
     description: "This fictional mentorship shows how an opportunity can describe its goals, time commitment, and residency requirements. It includes career conversations and project planning.",
@@ -65,7 +72,7 @@ const SAMPLE_PROGRAMS: SampleProgram[] = [
     application: "The live provider would review applications. This is a sample opportunity and cannot be applied to.",
   },
   {
-    id: "sample-community-volunteering", category: "opportunities", title: "Community volunteer team",
+    id: "sample-community-volunteering", category: "opportunities", title: "Community volunteer team",interestIds:["community-service"],sampleSlots:["6:13","6:14"],
     organization: "Sample Neighborhood Partners", type: "Volunteering",
     summary: "Work with other students on a neighborhood service project.",
     description: "This fictional opportunity demonstrates a volunteer listing with a clear time commitment and age requirements. A real provider would explain any permission or supervision needed.",
@@ -75,7 +82,7 @@ const SAMPLE_PROGRAMS: SampleProgram[] = [
     application: "No application is available. A verified listing would provide the organization’s instructions and application link.",
   },
   {
-    id: "sample-creative-arts", category: "activities", title: "Creative arts studio",
+    id: "sample-creative-arts", category: "activities", title: "Creative arts studio",interestIds:["arts","music"],sampleSlots:["5:16","5:17"],
     organization: "Sample Arts House", type: "Arts and music",
     summary: "Make art, try music, and meet other students who enjoy creating.",
     description: "This fictional activity demonstrates how a low-cost arts program would explain its materials, meeting times, and eligible neighborhoods. The cost below is an example only.",
@@ -85,7 +92,7 @@ const SAMPLE_PROGRAMS: SampleProgram[] = [
     application: "This fictional activity does not take registrations. Real listings would link to reviewed registration information.",
   },
   {
-    id: "sample-weekend-sports", category: "activities", title: "Weekend sports club",
+    id: "sample-weekend-sports", category: "activities", title: "Weekend sports club",interestIds:["sports"],sampleSlots:["0:12","0:13"],
     organization: "Sample Youth Recreation", type: "Sports and clubs",
     summary: "Get active, learn a new skill, and enjoy being part of a team.",
     description: "This fictional sports activity shows a free program with a regular weekend schedule. A real listing would explain equipment, supervision, and the registration process.",
@@ -118,22 +125,23 @@ function usableProfile(profile?: EligibilityProfile): EligibilityProfile | undef
 
 function canViewProgram(program: SampleProgram, profile?: EligibilityProfile): boolean {
   const me = usableProfile(profile);
-  if (!me) return program.minimumAge < 18;
+  if (!me) return program.minimumAge < 18 && program.minimumGpa===undefined;
   return me.age >= program.minimumAge && me.age <= program.maximumAge
-    && me.grade_level >= program.minimumGrade && me.grade_level <= program.maximumGrade;
+    && me.grade_level >= program.minimumGrade && me.grade_level <= program.maximumGrade
+    && (program.minimumGpa===undefined||(me.gpa!=null&&me.gpa>=program.minimumGpa));
 }
 
-function visibleProgram(program: SampleProgram, profile?: EligibilityProfile): VisibleProgram {
+function visibleProgram(program: SampleProgram, profile?: EligibilityProfile,preferences=EMPTY_PREFERENCES): VisibleProgram {
   const me = usableProfile(profile);
-  return {...program, residencyWarning: program.eligibleZips.length === 0 ? null
+  return {...program,matchingInterestCount:(program.interestIds??[]).filter(id=>preferences.interestIds.includes(id)).length, residencyWarning: program.eligibleZips.length === 0 ? null
     : !me ? "Residency restricted: check the eligible ZIP codes before applying."
     : !program.eligibleZips.includes(me.zip_code) ? "Residency warning: your ZIP code is outside this program’s eligible area."
     : null};
 }
 
-export function getVisiblePrograms(category: ProgramCategory, profile?: EligibilityProfile): VisibleProgram[] {
+export function getVisiblePrograms(category: ProgramCategory, profile?: EligibilityProfile,preferences:MatchingPreferences=EMPTY_PREFERENCES): VisibleProgram[] {
   return SAMPLE_PROGRAMS.filter(program => program.category === category && canViewProgram(program, profile))
-    .map(program => visibleProgram(program, profile));
+    .map(program => visibleProgram(program, profile,preferences));
 }
 
 export function findVisibleProgram(id: string, profile?: EligibilityProfile): VisibleProgram | null {

@@ -12,9 +12,11 @@ import { useMainAppDemo } from "./main-app-demo";
 import { useJourney } from "./journey-navigation";
 import styles from "./profile-setup.module.css";
 import { previewRequest } from "@/lib/preview-request";
+import {MatchingPreferencesEditor} from "./matching-preferences";
+import {EMPTY_PREFERENCES,MATCHING_GOALS,type MatchingPreferences} from "@/lib/matching";
 
-export function ProfileSetup({ initialProfile, returnTo, startEditing = false }: {
-  initialProfile?: DemoPersona; returnTo?: JourneyReturn; startEditing?: boolean;
+export function ProfileSetup({ initialProfile, returnTo, startEditing = false,preferences=EMPTY_PREFERENCES }: {
+  initialProfile?: DemoPersona; returnTo?: JourneyReturn; startEditing?: boolean;preferences?:MatchingPreferences;
 }) {
   const router = useRouter();
   const demo = useMainAppDemo();
@@ -75,6 +77,8 @@ export function ProfileSetup({ initialProfile, returnTo, startEditing = false }:
               </div>
             </div>
           </div>
+          <MatchingPreferencesEditor key={saved.id} initial={preferences}/>
+          {preferences.goal&&<p className={styles.contextHint}>Your goal: {MATCHING_GOALS.find(goal=>goal.id===preferences.goal)?.name}. <Link href={`/programs?category=${MATCHING_GOALS.find(goal=>goal.id===preferences.goal)?.category??"education"}`}>Explore options for this goal</Link></p>}
           {returnTo && <section className={styles.returnCard} aria-label="Continue where you left off">
             <div><p className={styles.eyebrow}>Right where you left off</p><h2>Let’s keep going.</h2>
               <p>Your sample profile is ready to use. Continue to the page you came from.</p></div>
@@ -124,14 +128,14 @@ export function ProfileSetup({ initialProfile, returnTo, startEditing = false }:
             <div className={styles.field}><label htmlFor="sample-profile">Sample account</label>
               <select id="sample-profile" value={selected} disabled={busy || !demo.ready} onChange={e => { setSelected(e.target.value); setAccepted(false); setError(""); }}>
                 {DEMO_PERSONAS.map(p => <option key={p.id} value={p.id}>{p.label}</option>)}
-                <option value="student-12">Student under 13 · guardian approval needed</option>
+                <option value="outside-school-range">Outside ages 13–19 / grades 9–12</option>
               </select>
             </div>
             {person ? <div className={styles.sampleFields}>
               <div className={styles.field}><label htmlFor="profile-age">Age</label><input id="profile-age" readOnly value={person.age} tabIndex={-1} /></div>
               <div className={styles.field}><label htmlFor="profile-grade">Grade</label><input id="profile-grade" readOnly value={person.grade_level} tabIndex={-1} /></div>
               <div className={styles.field}><label htmlFor="profile-zip">ZIP code</label><input id="profile-zip" readOnly value={person.zip_code} tabIndex={-1} /></div>
-            </div> : <p className={styles.previewNote}>A guardian must approve before an under-13 profile can be created. This demo cannot grant guardian approval. You can continue as a guest.</p>}
+            </div> : <p className={styles.previewNote}>Student accounts require ages 13–19 and grades 9–12. You can continue browsing as a guest.</p>}
             <section className={styles.agreement} aria-labelledby="profile-agreement-title">
               <h3 id="profile-agreement-title"><ShieldCheck size={18} aria-hidden="true" />Your information. Your choice.</h3>
               <Link href="/terms?from=profile" target="_blank" rel="noreferrer" aria-label="Read Terms & Privacy, opens in a new tab">Read Terms &amp; Privacy<ExternalLink size={13} aria-hidden="true" /></Link>

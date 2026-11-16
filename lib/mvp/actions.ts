@@ -4,7 +4,8 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { IS_MAIN_APP_TERMS_DEMO } from "@/lib/main-app-demo";
 import { ProfileError } from "@/lib/profiles/validation";
-import { saveSmartProfile } from "@/lib/profiles/repository";
+import { saveSmartProfile, saveMatchingPreferences } from "@/lib/profiles/repository";
+import {preferencesFromForm} from "@/lib/matching";
 import { actOnStudyGroup, createStudyGroup, moderateGroupMember, moderateReport,
   moderateStudyGroup, MvpDataError, saveAvailability, submitReport, withdrawConsent,
   type CreateGroupInput, type ReportInput } from "./repository";
@@ -50,6 +51,15 @@ export async function withdrawProfileAction(expectedUserId: string, form: FormDa
     if (form.get("confirmWithdrawal") !== "on") throw new MvpDataError("Confirm that you want to withdraw consent.", "invalid");
     await withdrawConsent(await clientFor(expectedUserId));
     return { message: "Consent withdrawn and your Smart Profile removed. Your login account is still available." };
+  });
+}
+
+export async function saveMatchingPreferencesAction(expectedUserId:string,form:FormData){
+  return attempt(async()=>{
+    let preferences;
+    try{preferences=preferencesFromForm(form);}catch(error){throw new ProfileError(error instanceof Error?error.message:"Check your preferences.","invalid");}
+    await saveMatchingPreferences(await clientFor(expectedUserId),preferences,{agreementId:String(form.get("agreementId")??""),accepted:form.get("acceptSensitiveTerms")==="on"},{expectedUserId});
+    return {message:"Matching preferences saved. Your program matches are updated."};
   });
 }
 

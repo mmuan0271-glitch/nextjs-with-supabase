@@ -1,3 +1,5 @@
+import { isEligibleStudent, STUDENT_ELIGIBILITY_MESSAGE } from "../auth/student-eligibility";
+
 export type SmartProfileInput = {
   age: number;
   gradeLevel: number;
@@ -24,12 +26,7 @@ export function validateSmartProfileInput(value: unknown): SmartProfileInput {
   if (Object.keys(input).some(key => !keys.includes(key))) {
     throw new ProfileError("Send only the requested profile details.", "invalid");
   }
-  if (typeof input.age !== "number" || !Number.isInteger(input.age) || input.age < 1 || input.age > 120) {
-    throw new ProfileError("Enter a whole-number age between 1 and 120.", "invalid");
-  }
-  if (typeof input.gradeLevel !== "number" || !Number.isInteger(input.gradeLevel) || input.gradeLevel < 1 || input.gradeLevel > 12) {
-    throw new ProfileError("Choose a grade from 1 through 12.", "invalid");
-  }
+  if (typeof input.age!=="number" || typeof input.gradeLevel!=="number" || !isEligibleStudent(input.age, input.gradeLevel)) throw new ProfileError(STUDENT_ELIGIBILITY_MESSAGE, "invalid");
   if (typeof input.zipCode !== "string" || !/^[0-9]{5}$/.test(input.zipCode)) {
     throw new ProfileError("Enter a five-digit ZIP code.", "invalid");
   }

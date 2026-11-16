@@ -1,0 +1,6 @@
+{
+  "site_url": "https://connectphilly.vercel.app",
+  "uri_allow_list": "https://nextjs-with-supabase-seven-nu-84.vercel.app/auth/callback?next=/auth/update-password,https://nextjs-with-supabase-seven-nu-84.vercel.app/auth/callback**,https://connectphilly.vercel.app/auth/callback**",
+  "hook_before_user_created_enabled": true,
+  "hook_before_user_created_uri": "pg-functions://postgres/connectphl_private/before_student_signup"
+}

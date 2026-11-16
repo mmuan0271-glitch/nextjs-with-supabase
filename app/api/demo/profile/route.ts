@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { DEMO_PERSONAS, DEMO_PROFILE_COOKIE } from "@/lib/demo-personas";
 import { DEMO_AGREEMENT_VERSION } from "@/lib/demo-agreement";
 import { isSameOriginDemoRequest } from "@/lib/demo-request";
+import {DEMO_PREFERENCES_COOKIE} from "@/lib/demo-preferences";
 
 export async function POST(request: NextRequest) {
   const headers = { "Cache-Control": "private, no-store" };
@@ -19,13 +20,14 @@ export async function POST(request: NextRequest) {
   const clear = body.action === "clear";
   const profile = DEMO_PERSONAS.find(p => p.id === body.presetId);
   if (!clear && (!profile || body.accepted !== true || body.agreementVersion !== DEMO_AGREEMENT_VERSION)) {
-    return NextResponse.json({ error: body.presetId === "student-12"
-      ? "A student under 13 needs verified guardian approval. This preview cannot grant it."
+    return NextResponse.json({ error: body.presetId === "outside-school-range"
+      ? "Student accounts require ages 13–19 and grades 9–12. You can browse as a guest."
       : "Choose a sample profile and explicitly accept the current draft agreement." }, { status: 400, headers });
   }
   const response = NextResponse.json({ ok: true, profile: clear ? null : profile }, { headers });
   response.cookies.set(DEMO_PROFILE_COOKIE, clear ? "" : `${DEMO_AGREEMENT_VERSION}:${profile!.id}`, {
     httpOnly: true, secure: new URL(request.url).protocol === "https:", sameSite: "lax", path: "/", maxAge: clear ? 0 : 3600,
   });
+  if(clear)response.cookies.delete(DEMO_PREFERENCES_COOKIE);
   return response;
 }
