@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 };
 
 export default function HomePage() {
-  return <HomeScreen termsHref="/terms" accountControls={<Suspense fallback={<p className="p-4 text-sm">Loading sample account…</p>}><HomeAccount /></Suspense>} />;
+  return <HomeScreen termsHref="/terms" accountControls={<Suspense fallback={<p className="p-4 text-sm">Checking account…</p>}><HomeAccount /></Suspense>} />;
 }
 
 async function HomeAccount() {

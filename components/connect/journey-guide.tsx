@@ -18,8 +18,8 @@ export function JourneyGuide({ category }: { category: JourneyCategory }) {
   let optional = false;
 
   if (path === "/home") {
-    step = 2; title = "Choose a category";
-    hint = "Select Education, Opportunities, or Activities below. Then open a program to see its details.";
+    step = 1; title = "Welcome to ConnectPHL";
+    hint = "Start with a category, or sign in to save a Smart Profile and join study groups. Browsing is free.";
     href = "#categories"; action = "Choose my category";
   } else if (path === "/programs" || path.startsWith("/programs/")) {
     step = 3; title = path === "/programs" ? "Explore programs" : "Review the program";
@@ -49,13 +49,17 @@ export function JourneyGuide({ category }: { category: JourneyCategory }) {
     hint = "Review reports and groups, choose an action, and check the saved status.";
     href = "/study-groups"; action = "Return to study groups";
   } else if (path.startsWith("/auth/")) {
-    if (path === "/auth/sign-up-success") hint = "Follow the account instructions below. You can browse categories while you finish setup.";
+    optional = true;
+    title = path === "/auth/login" ? "Sign in" : path === "/auth/sign-up" ? "Create an account" : "Account help";
+    hint = "Sign in or create an account to save your profile and join study groups. You can always return to the welcome lobby and browse as a guest.";
+    action = "Back to welcome";
+    if (path === "/auth/sign-up-success") { title = "Finish account setup"; hint = "Follow the account instructions below. You can browse categories while you finish setup."; }
     else if (!["/auth/login", "/auth/sign-up"].includes(path)) hint = "Follow the recovery instructions below, or return to browsing whenever you need to.";
   } else return null;
 
   return <aside className={styles.guide} aria-label="Your next step">
     {!optional && <ol className={styles.steps} aria-label="Getting started">
-      {["Get started", "Choose a category", "Explore programs"].map((label, index) => <li key={label} aria-current={index + 1 === step ? "step" : undefined} data-complete={index + 1 < step}>
+      {["Welcome", "Choose a category", "Explore programs"].map((label, index) => <li key={label} aria-current={index + 1 === step ? "step" : undefined} data-complete={index + 1 < step}>
         <span className={styles.number} aria-hidden="true">{index + 1 < step ? <Check size={13} /> : index + 1}</span><span>{label}</span>
       </li>)}
     </ol>}

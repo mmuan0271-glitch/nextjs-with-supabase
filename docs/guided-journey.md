@@ -6,7 +6,8 @@ an isolated local PostgreSQL/Auth boundary.
 
 ## Main browsing path
 
-1. **Get started:** sign in, create an account, or continue as a guest.
+1. **Welcome:** the app's root opens the public welcome lobby. Sign in or create
+   an account from there when you want to save a profile or join a group.
 2. **Choose a category:** Education, Opportunities, or Activities. A shortcut
    jumps directly to the cards on a phone.
 3. **Explore programs:** switch category tabs, open a program, review its
@@ -15,6 +16,7 @@ an isolated local PostgreSQL/Auth boundary.
 The numbered guide shows the current step. Profile setup, availability and
 study groups have short instructions and explicit links back to browsing.
 These optional tools never become a prerequisite for basic discovery.
+Sign-in has a Back to welcome link, and signing out returns to the public lobby.
 
 ## Recovery and return behavior
 

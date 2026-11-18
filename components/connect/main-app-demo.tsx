@@ -87,7 +87,7 @@ export function MainAppDemoAccountControls({ profileActive = false }: { profileA
       <Link href="/profile" className={accountStyles.accountLink}>Smart Profile</Link>
       <span className={accountStyles.accountStatus} role="status">{profileActive ? "Sample profile active" : signedIn ? "Signed in · sample account" : "Exploring as a guest"}</span>
       {signedIn || profileActive ? <button type="button" className={accountStyles.accountButton} disabled={!ready}
-        onClick={async () => { if (await signOut()) router.push("/auth/login"); }}>Sign out</button> : <>
+        onClick={async () => { if (await signOut()) router.push("/home"); }}>Sign out</button> : <>
         <Link href="/auth/login" className={accountStyles.accountLink}>Sign in</Link>
         <Link href="/auth/sign-up" className={accountStyles.accountButton}>Create account</Link>
       </>}
