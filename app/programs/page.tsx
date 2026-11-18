@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { ProgramFrame, ProgramResults } from "@/components/connect/program-browser";
-import { getVisiblePrograms, normalizeProgramCategory } from "@/lib/program-catalog";
+import { getVisiblePrograms, normalizeProgramCategory, PROGRAM_CATEGORIES } from "@/lib/program-catalog";
 import { getDemoEligibilityProfile } from "@/lib/demo-profile";
 import { IS_MAIN_APP_TERMS_DEMO } from "@/lib/main-app-demo";
 import { ConnectedPrograms } from "@/components/connect/connected-mvp";
 import {getDemoPreferences} from "@/lib/demo-preferences";
+import { programSearch } from "@/lib/program-search";
 
 export const metadata: Metadata = {title: `Explore programs · ConnectPHL${IS_MAIN_APP_TERMS_DEMO ? " preview" : ""}`};
 
@@ -13,11 +14,13 @@ type SearchParams = Promise<{[key: string]: string | string[] | undefined}>;
 
 async function ProgramBrowser({searchParams}: {searchParams: SearchParams}) {
   const query = await searchParams;
-  const category = normalizeProgramCategory(query.category);
-  if (!IS_MAIN_APP_TERMS_DEMO) return <ConnectedPrograms category={category} />;
+  const category = query.category === "all" ? "all" : normalizeProgramCategory(query.category);
+  const search = programSearch(query.q, query.match);
+  if (!IS_MAIN_APP_TERMS_DEMO) return <ConnectedPrograms category={category} search={search} />;
   const profile = await getDemoEligibilityProfile(),preferences=await getDemoPreferences();
   const eligibility=profile?{...profile,gpa:preferences.gpa}:undefined;
-  return <ProgramResults category={category} programs={getVisiblePrograms(category, eligibility,preferences)} profile={eligibility} />;
+  const programs = category === "all" ? PROGRAM_CATEGORIES.flatMap(item => getVisiblePrograms(item.id, eligibility, preferences)) : getVisiblePrograms(category, eligibility, preferences);
+  return <ProgramResults category={category} programs={programs} profile={eligibility} search={search} />;
 }
 
 export default function ProgramsPage({searchParams}: {searchParams: SearchParams}) {

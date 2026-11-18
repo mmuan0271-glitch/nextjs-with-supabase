@@ -9,7 +9,7 @@ import { loadSensitiveAgreement, loadSmartProfile } from "@/lib/profiles/reposit
 import { accountAccess, groupSummaries } from "@/lib/mvp/application";
 import { browsePrograms, getProgram, listReports, loadAvailability, MvpDataError, studyGroupDetails, type ProgramRecord } from "@/lib/mvp/repository";
 import { createGroupAction, groupAction, moderationAction, reportAction, saveAvailabilityAction, saveProfileAction, withdrawProfileAction } from "@/lib/mvp/actions";
-import { CATEGORY_LABELS, profileHref, type JourneyReturn, type JourneyCategory } from "@/lib/journey";
+import { CATEGORY_LABELS, profileHref, type JourneyReturn } from "@/lib/journey";
 import { BrandLogo } from "./entry-layout";
 import { ConnectedForm, ConnectedGroupFields, ConnectedPlannerForm, type ConnectedAction } from "./connected-forms";
 import { ProgramTabs } from "./program-tabs";
@@ -24,6 +24,7 @@ import {ProgramOptions} from "./program-options";
 import {StudyGroupStarters} from "./study-group-starters";
 import {studyGroupStarter} from "@/lib/study-group-starters";
 import {STUDY_RESOURCES,type StudyResource} from "@/lib/study-resources";
+import { programSearchHref, type BrowseCategory, type ProgramSearch } from "@/lib/program-search";
 
 export function ConnectedFrame({ children }: { children: ReactNode }) {
   return <div className={styles.page}><div className={styles.frame}>
@@ -108,7 +109,7 @@ function StudyResourceCard({resource}:{resource:StudyResource}){
   return <article className={styles.card}><span className={styles.badge}>External study resource</span><h3>{resource.title}</h3><p>{resource.provider}</p><p>{resource.summary}</p><p className={styles.note}>Check the provider’s current requirements and any fees. This link does not enroll you, transfer your Smart Profile, or guarantee an award or place.</p><SafeExternalLink href={resource.url}>Visit {resource.provider}</SafeExternalLink></article>;
 }
 
-export async function ConnectedPrograms({ category, id }: { category: JourneyCategory; id?: string }) {
+export async function ConnectedPrograms({ category, id, search }: { category: BrowseCategory; id?: string; search?: ProgramSearch }) {
   if (id && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) notFound();
   let programs: ProgramRecord[];
   let actor: { id: string } | null = null;
@@ -117,7 +118,7 @@ export async function ConnectedPrograms({ category, id }: { category: JourneyCat
   try {
     const client = await createClient();
     if (id) { const program = await getProgram(client, id); programs = program ? [program] : []; }
-    else programs = await browsePrograms(client, category);
+    else programs = await browsePrograms(client, category === "all" ? undefined : category);
     const { data } = await client.auth.getUser(); actor = data.user;
     if (actor) {
       canReport = (await accountAccess(client)).canUseProfile;
@@ -128,13 +129,15 @@ export async function ConnectedPrograms({ category, id }: { category: JourneyCat
   const selected = id ? programs[0].category_id : category;
   // General public study links are reviewed with the app code. Program
   // enrollment records still come from Supabase and its eligibility predicate.
-  const resources=id?[]:STUDY_RESOURCES.filter(resource=>resource.category===selected&&!programs.some(program=>program.application_url===resource.url));
-  return <ConnectedFrame><RememberCategory category={selected} /><h1>{id ? programs[0].title : "Find your next step."}</h1>
+  const resources=id?[]:STUDY_RESOURCES.filter(resource=>(selected === "all" || resource.category===selected)&&!programs.some(program=>program.application_url===resource.url));
+  const selectedLabel = selected === "all" ? "All categories" : CATEGORY_LABELS[selected];
+  const resultsHref = programSearchHref(selected, search ?? {query: "", match: "all"});
+  return <ConnectedFrame>{selected !== "all" && <RememberCategory category={selected} />}<h1>{id ? programs[0].title : "Find your next step."}</h1>
     <p className={styles.intro}>Explore Education, Opportunities, and Activities. Basic discovery is free and doesn’t require an account.</p>
-    {id ? <Link className={styles.link} href={`/programs?category=${selected}`}>Back to {CATEGORY_LABELS[selected]}</Link> : <ProgramTabs category={selected} />}
-    {!id && <><h2>{CATEGORY_LABELS[selected]}</h2><p>{programs.length} program {programs.length===1?"listing":"listings"} · {resources.length} additional study {resources.length===1?"resource":"resources"}</p></>}
-    {!programs.length && <section className={styles.card}><h2>No published programs match yet.</h2><p>Study resources below are still available. Try another category or check back as reviewed programs are added.</p><Link className={styles.link} href={profileHref(`/programs?category=${selected}`)}>Review your matching profile</Link></section>}
-    <ProgramOptions controls={!id} items={[...programs.map(p => ({id:p.program_id,searchText:`${p.title} ${p.summary} ${p.organization_name} ${p.program_type}`,interestCount:Number(p.matching_interest_count),scheduleMatch:p.schedule_match,card:<article className={styles.card} key={p.program_id}>
+    {id ? <Link className={styles.link} href={`/programs?category=${selected}`}>Back to {selectedLabel}</Link> : <ProgramTabs key={selected} category={selected} />}
+    {!id && <><h2>{selectedLabel}</h2><p>{programs.length} program {programs.length===1?"listing":"listings"} · {resources.length} additional study {resources.length===1?"resource":"resources"}</p></>}
+    {!programs.length && <section className={styles.card}><h2>No published programs match yet.</h2><p>Study resources below are still available. Try another category or check back as reviewed programs are added.</p><Link className={styles.link} href={profileHref(resultsHref)}>Review your matching profile</Link></section>}
+    <ProgramOptions key={`${id ?? selected}:${search?.query ?? ""}:${search?.match ?? "all"}`} controls={!id} category={selected} initialSearch={search} items={[...programs.map(p => ({id:p.program_id,searchText:`${p.title} ${p.summary} ${p.organization_name} ${p.program_type}`,interestCount:Number(p.matching_interest_count),scheduleMatch:p.schedule_match,card:<article className={styles.card} key={p.program_id}>
       {!id && <h3><Link href={`/programs/${p.program_id}`}>{p.title}</Link></h3>}<p>{p.organization_name} · {p.program_type.replaceAll("_", " ")}</p><p>{p.summary}</p><ProgramFacts program={p} />
       {id ? <><SafeExternalLink href={p.source_url}>Read provider information</SafeExternalLink>{p.application_url && <SafeExternalLink href={p.application_url}>Visit program website</SafeExternalLink>}
         {canReport && actor ? <Report action={reportAction.bind(null, actor.id, { programId: p.program_id })} /> : <p><Link className={styles.link} href={profileHref(`/programs/${p.program_id}`)}>Set up your profile</Link> to report a concern.</p>}</> : <Link className={styles.link} href={`/programs/${p.program_id}`}>View details</Link>}

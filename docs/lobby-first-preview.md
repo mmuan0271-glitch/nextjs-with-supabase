@@ -1,24 +1,36 @@
-# Lobby-first entry preview
+# Student homepage preview
 
-The app root now redirects to `/home`, making the existing ConnectPHL welcome
-lobby the first screen. Its category cards work without an account. Sign-in
-and signup remain available from the lobby; sign-in provides a Back to welcome
-link, and sign-out returns to the lobby. The journey guide now starts at Welcome
-and treats account setup as an optional detour from discovery.
+The app opens `/home` first. The student homepage follows the three screenshots
+provided on November 18: a cream canvas, teal wordmark/header, large student
+greeting, global search and filters, category cards, and pastel featured cards.
+The teacher homepage is a separate future screen. The original HomeScreen stays
+available to the earlier combined-demo route.
 
-This is a feature-branch preview. Main, production routing, Supabase configuration
-and the pending email/high-school-policy release are unchanged.
+The signed-in heading is “Welcome back, Student!”; guests see a neutral welcome
+and Sign in/Create account links. Real sign-in state comes from verified
+Supabase Auth, never local storage. The isolated preview uses sample accounts.
 
-The supplied Figma Make reference is
-`https://www.figma.com/make/M73XElrgK8bvOqhvdLN0Bi/Design-ConnectPHL-Home-Screen`.
-It returns CONNECT 403 through this workspace's network, and no Figma connector
-is available. This change reorders the existing lobby; it does not claim an
-exact visual comparison or a recreation of that inaccessible design.
+Search opens all categories and carries its query/filter through category tabs
+and profile/auth detours. Featured cards use the same backend-authorized catalog
+as discovery; they keep residency warnings and link to working detail pages or
+public provider resources. Fictional fixture cards are labeled Sample. The
+example program names in the screenshots are not verified live program records.
 
-Validation: the optimized demo build serves successfully; all 33 existing unit
-checks and lint pass. Ten local browser checks cover the root redirect, optional
-account pages, signup eligibility fields and agreement, all three guest category
-cards, sample sign-in/sign-out, preserved post-login destinations, phone width,
-and guest navigation without JavaScript. No browser errors or Supabase Auth
-requests occurred in these fixture-based checks. These checks do not certify
-the inaccessible Figma reference or exercise live account changes.
+Bookmarks store only listing identifiers in sessionStorage, scoped to the
+current account or guest session. They last in that tab; they do not sync across
+devices or create database rows. Saved shows only currently available records.
+Notifications has an honest empty state. Smart Profile, planner, study groups,
+terms, and sign-out remain reachable from the student account menu and tools.
+
+This is a feature-branch preview. Main, production, Supabase tables/settings,
+and authentication emails are unchanged. The inaccessible Figma link was not
+used to extract source; the supplied screenshots are the visual reference.
+
+Validation: optimized preview build, lint, and all 33 existing unit checks pass.
+Fourteen browser checks pass for guest/student entry, three category results,
+global search and category/history continuity, filters/reset, details, tab-only
+bookmark persistence/account isolation, menus, tools, and 390px/320px layouts.
+No-JavaScript checks cover the visible guest shell and native URL handoff;
+dynamic program results retain their existing JavaScript dependency. No browser
+errors or real Auth requests occurred. Live accounts and services were not
+modified by these checks.

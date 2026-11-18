@@ -13,8 +13,9 @@ an isolated local PostgreSQL/Auth boundary.
 3. **Explore programs:** switch category tabs, open a program, review its
    requirements, and return to results or choose another category.
 
-The numbered guide shows the current step. Profile setup, availability and
-study groups have short instructions and explicit links back to browsing.
+The student homepage provides category cards and next-step tools. Other feature
+pages retain their numbered guide. Profile setup, availability and study groups
+have short instructions and explicit links back to browsing.
 These optional tools never become a prerequisite for basic discovery.
 Sign-in has a Back to welcome link, and signing out returns to the public lobby.
 

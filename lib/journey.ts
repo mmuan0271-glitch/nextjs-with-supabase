@@ -1,4 +1,5 @@
 import {studyGroupStarter} from "./study-group-starters";
+import { programSearch, programSearchHref } from "./program-search";
 export type JourneyCategory = "education" | "opportunities" | "activities";
 export const CATEGORY_LABELS: Record<JourneyCategory, string> = {
   education: "Education", opportunities: "Opportunities", activities: "Activities",
@@ -20,8 +21,9 @@ export function journeyReturn(value: unknown): JourneyReturn | undefined {
   }
   if (path === "/programs") {
     const category = url.searchParams.get("category");
-    const id: JourneyCategory = category === "opportunities" || category === "activities" ? category : "education";
-    return { href: `/programs?category=${id}`, label: `Back to ${CATEGORY_LABELS[id]}`, action: `See ${CATEGORY_LABELS[id].toLowerCase()} matches` };
+    const id = category === "all" || category === "opportunities" || category === "activities" ? category : "education";
+    const label = id === "all" ? "all categories" : CATEGORY_LABELS[id];
+    return { href: programSearchHref(id, programSearch(url.searchParams.get("q"), url.searchParams.get("match"))), label: `Back to ${label}`, action: `See ${label.toLowerCase()} matches` };
   }
   const fixed: Record<string, [string, string]> = {
     "/home": ["Back to home", "Choose a category"],

@@ -1,13 +1,14 @@
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, CalendarDays, CircleAlert, MapPin } from "lucide-react";
 import { BrandLogo } from "./entry-layout";
-import { PROGRAM_CATEGORIES, type ProgramCategory, type VisibleProgram, type EligibilityProfile } from "@/lib/program-catalog";
+import { PROGRAM_CATEGORIES, type VisibleProgram, type EligibilityProfile } from "@/lib/program-catalog";
 import { ProgramTabs } from "./program-tabs";
 import { StudyReportForm } from "./study-report-form";
 import { profileHref } from "@/lib/journey";
 import { RememberCategory } from "./journey-navigation";
 import styles from "./program-browser.module.css";
 import {ProgramOptions} from "./program-options";
+import { programSearchHref, type BrowseCategory, type ProgramSearch } from "@/lib/program-search";
 
 export function ProgramFrame({children, title = "Find your next step."}: {children: React.ReactNode; title?: string}) {
   return <div className={styles.page}>
@@ -32,17 +33,18 @@ export function ResidencyWarning({warning}: {warning: string | null}) {
   return warning ? <p className={styles.warning}><CircleAlert size={19} aria-hidden="true" /><span>{warning}</span></p> : null;
 }
 
-export function ProgramResults({category, programs, profile}: {category: ProgramCategory; programs: VisibleProgram[]; profile?: EligibilityProfile}) {
-  const selected = PROGRAM_CATEGORIES.find(item => item.id === category)!;
+export function ProgramResults({category, programs, profile, search}: {category: BrowseCategory; programs: VisibleProgram[]; profile?: EligibilityProfile; search?: ProgramSearch}) {
+  const selected = category === "all" ? {label: "All categories", description: "Explore Education, Opportunities, and Activities together."} : PROGRAM_CATEGORIES.find(item => item.id === category)!;
+  const resultsHref = programSearchHref(category, search ?? {query: "", match: "all"});
   return <>
-    <RememberCategory category={category} />
+    {category !== "all" && <RememberCategory category={category} />}
     <ProgramTabs key={category} category={category} />
     <section id="program-results" role="tabpanel" aria-labelledby={`category-${category}`} tabIndex={0} className={styles.results}>
       <div className={styles.resultHeading}><div><h2>{selected.label}</h2><p>{selected.description}</p></div><p>{programs.length} {programs.length === 1 ? "option" : "options"} in this preview</p></div>
-      <p className={styles.matchNote}>{profile ? "Showing matches for your sample age and grade. Check each program’s full requirements." : "You’re browsing as a guest. A Smart Profile can narrow these results by age and grade."} <Link href={profileHref(`/programs?category=${category}`,!!profile)}>{profile ? "Edit sample profile" : "Try a Smart Profile"}</Link></p>
+      <p className={styles.matchNote}>{profile ? "Showing matches for your sample age and grade. Check each program’s full requirements." : "You’re browsing as a guest. A Smart Profile can narrow these results by age and grade."} <Link href={profileHref(resultsHref,!!profile)}>{profile ? "Edit sample profile" : "Try a Smart Profile"}</Link></p>
       {category === "education" && <aside className={styles.studyNote}><div><h3>Learn together.</h3><p>Explore study groups, or create a sample group with a subject and meeting time.</p></div><Link href="/study-groups">Explore study groups<ArrowRight size={17} aria-hidden="true" /></Link></aside>}
-      {programs.length ? <ProgramOptions demo items={programs.map(program=>({id:program.id,searchText:`${program.title} ${program.organization} ${program.type} ${program.summary}`,interestCount:program.matchingInterestCount,scheduleMatch:null,sampleSlots:program.sampleSlots,card:<ProgramCard program={program}/>}))}/>
-        : <div className={styles.empty}><h3>No matches in this sample category</h3><p>Try another category or review your sample age and grade. Your profile is optional for guest browsing.</p><Link href={profileHref(`/programs?category=${category}`,true)}>Review sample profile</Link></div>}
+      {programs.length ? <ProgramOptions key={`${category}:${search?.query ?? ""}:${search?.match ?? "all"}`} demo category={category} initialSearch={search} items={programs.map(program=>({id:program.id,searchText:`${program.title} ${program.organization} ${program.type} ${program.summary}`,interestCount:program.matchingInterestCount,scheduleMatch:null,sampleSlots:program.sampleSlots,card:<ProgramCard program={program}/>}))}/>
+        : <div className={styles.empty}><h3>No matches in this sample category</h3><p>Try another category or review your sample age and grade. Your profile is optional for guest browsing.</p><Link href={profileHref(resultsHref,true)}>Review sample profile</Link></div>}
     </section>
   </>;
 }
