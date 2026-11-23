@@ -4,6 +4,7 @@ import {useRouter} from "next/navigation";
 import styles from "./study-groups.module.css";
 import {previewRequest} from "@/lib/preview-request";
 import type {StudyGroupStarter} from "@/lib/study-group-starters";
+import { STUDENT_ELIGIBILITY, STUDENT_GRADES } from "@/lib/auth/student-eligibility";
 
 export function StudyGroupAction({action,groupId,label,secondary=false}:{action:"join"|"leave"|"close";groupId:string;label:string;secondary?:boolean}){
  const router=useRouter(),[busy,setBusy]=useState(false),[error,setError]=useState("");
@@ -27,7 +28,20 @@ export function CreateStudyGroupForm({grade,starter}:{grade:number;starter?:Stud
   <p className={styles.note}>Use fictional details only. Do not enter a student’s home address, school, personal email, or a real private meeting link. New groups wait for sample moderator approval.</p>
   <div className={styles.field}><label htmlFor="group-title">Group title</label><input id="group-title" name="title" required minLength={3} maxLength={80} defaultValue={starter?.title??"Sample algebra practice"} /></div>
   <div className={styles.field}><label htmlFor="group-subject">Subject</label><input id="group-subject" name="subject" required minLength={2} maxLength={60} defaultValue={starter?.subject??"Math"} /></div>
-  <div className={styles.fields}><div className={styles.field}><label htmlFor="group-grade-min">Minimum grade</label><input id="group-grade-min" name="gradeMin" type="number" required min={9} max={12} defaultValue={Math.max(9,grade-1)} /></div><div className={styles.field}><label htmlFor="group-grade-max">Maximum grade</label><input id="group-grade-max" name="gradeMax" type="number" required min={9} max={12} defaultValue={Math.min(12,grade+1)} /></div></div>
+  <div className={styles.fields}>
+    <div className={styles.field}>
+      <label htmlFor="group-grade-min">Minimum grade</label>
+      <select id="group-grade-min" name="gradeMin" required defaultValue={Math.max(STUDENT_ELIGIBILITY.minGrade, grade - 1)}>
+        {STUDENT_GRADES.map(value => <option key={value} value={value}>Grade {value}</option>)}
+      </select>
+    </div>
+    <div className={styles.field}>
+      <label htmlFor="group-grade-max">Maximum grade</label>
+      <select id="group-grade-max" name="gradeMax" required defaultValue={Math.min(STUDENT_ELIGIBILITY.maxGrade, grade + 1)}>
+        {STUDENT_GRADES.map(value => <option key={value} value={value}>Grade {value}</option>)}
+      </select>
+    </div>
+  </div>
   <div className={styles.field}><label htmlFor="group-time">Meeting time (your device timezone)</label><input id="group-time" name="meetingAt" type="datetime-local" required /></div>
   <div className={styles.fields}><div className={styles.field}><label htmlFor="group-duration">Duration in minutes</label><input id="group-duration" name="durationMinutes" type="number" required min={15} max={240} defaultValue={60} /></div><div className={styles.field}><label htmlFor="group-capacity">Maximum members</label><input id="group-capacity" name="maxMembers" type="number" required min={2} max={8} defaultValue={4} /></div></div>
   <div className={styles.field}><label htmlFor="group-mode">How will you meet?</label><select id="group-mode" name="deliveryMode" value={mode} onChange={e=>setMode(e.target.value)}><option value="online">Online</option><option value="in_person">In person</option><option value="hybrid">Hybrid</option></select></div>

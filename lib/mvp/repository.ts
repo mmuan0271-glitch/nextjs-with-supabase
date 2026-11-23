@@ -1,6 +1,7 @@
 import "server-only";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { requireSupabaseConfig } from "../supabase/config";
+import { isStudentGrade } from "../auth/student-eligibility";
 
 export type Category = "education" | "opportunities" | "activities";
 export type ProgramRecord = {
@@ -104,7 +105,9 @@ export async function studyGroupDetails(client: SupabaseClient, id: string, fact
 }
 export async function createStudyGroup(client: SupabaseClient, value: CreateGroupInput, factory?: AuthorizedClientFactory): Promise<string> {
   text(value.title, 3, 120); text(value.subject, 2, 100);
-  integer(value.gradeMin, 1, 12); integer(value.gradeMax, value.gradeMin, 12);
+  if (!isStudentGrade(value.gradeMin) || !isStudentGrade(value.gradeMax) || value.gradeMin > value.gradeMax) {
+    throw new MvpDataError("Choose a grade range from 9 to 12, with the minimum grade first.", "invalid");
+  }
   integer(value.durationMinutes, 15, 240); integer(value.maxMembers ?? 8, 2, 30);
   if (!Number.isFinite(Date.parse(value.meetingAt)) || Date.parse(value.meetingAt) <= Date.now()
     || !["online", "in_person", "hybrid"].includes(value.deliveryMode)) throw new MvpDataError("Choose a future meeting and valid meeting mode.", "invalid");

@@ -1,9 +1,18 @@
 export const STUDENT_ELIGIBILITY = { minAge: 13, maxAge: 19, minGrade: 9, maxGrade: 12 } as const;
 export const STUDENT_ELIGIBILITY_MESSAGE = "Student accounts are for ages 13–19 in grades 9–12. You can still browse as a guest.";
+export const STUDENT_GRADES: readonly number[] = Array.from(
+  { length: STUDENT_ELIGIBILITY.maxGrade - STUDENT_ELIGIBILITY.minGrade + 1 },
+  (_, index) => STUDENT_ELIGIBILITY.minGrade + index,
+);
 
-export function isEligibleStudent(age: unknown, grade: unknown): age is number {
-  return typeof age === "number" && Number.isInteger(age) && age >= 13 && age <= 19
-    && typeof grade === "number" && Number.isInteger(grade) && grade >= 9 && grade <= 12;
+export function isStudentGrade(grade: unknown): grade is number {
+  return typeof grade === "number" && STUDENT_GRADES.includes(grade);
+}
+
+export function isEligibleStudent(age: unknown, grade: unknown): boolean {
+  return typeof age === "number" && Number.isInteger(age)
+    && age >= STUDENT_ELIGIBILITY.minAge && age <= STUDENT_ELIGIBILITY.maxAge
+    && isStudentGrade(grade);
 }
 
 export function registrationEligibility(metadata: unknown): { age: number; gradeLevel: number } | null {

@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { deflateRawSync, inflateRawSync } from "node:zlib";
 import type { NextResponse } from "next/server";
 import type { DemoPersona } from "./demo-personas";
+import { STUDENT_ELIGIBILITY } from "./auth/student-eligibility";
 
 export type DemoMember = {userId:string;label:string;status:"active"|"left"|"removed";role:"owner"|"member"};
 export type DemoGroup = {
@@ -75,7 +76,9 @@ export function applyGroupAction(workspace:DemoWorkspace,actor:DemoPersona|undef
  const me=student(actor),action=input.action;
  if(action==="create"){
   if(workspace.groups.length>=10)return fail("This preview supports four new sample groups. Restart the demo to create more.",409);
-  const gradeMin=integer(input.gradeMin,"Minimum grade",9,12),gradeMax=integer(input.gradeMax,"Maximum grade",gradeMin,12);
+  const { minGrade, maxGrade } = STUDENT_ELIGIBILITY;
+  const gradeMin = integer(input.gradeMin, "Minimum grade", minGrade, maxGrade);
+  const gradeMax = integer(input.gradeMax, "Maximum grade", gradeMin, maxGrade);
   if(me.grade_level<gradeMin||me.grade_level>gradeMax)return fail("Your group's grade range must include your sample grade.");
   const meetingAt=text(input.meetingAt,"Meeting time",10,40),date=Date.parse(meetingAt);
   if(!Number.isFinite(date)||date<=Date.now())return fail("Choose a future meeting time.");

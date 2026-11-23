@@ -16,6 +16,7 @@ import { ProgramTabs } from "./program-tabs";
 import { RememberCategory } from "./journey-navigation";
 import styles from "./study-groups.module.css";
 import { accountHref } from "@/lib/auth/journey";
+import { isStudentGrade, STUDENT_ELIGIBILITY, STUDENT_GRADES } from "@/lib/auth/student-eligibility";
 import { AgreementBody } from "./agreement-body";
 import { MatchingPreferencesEditor } from "./matching-preferences";
 import { saveMatchingPreferencesAction } from "@/lib/mvp/actions";
@@ -60,6 +61,7 @@ export async function ConnectedProfile({ returnTo, edit }: { returnTo?: JourneyR
   const needsReview = !!profile && !access.canUseProfile;
   const showForm = !profile || edit || needsReview;
   const canReturn = !returnTo?.href.startsWith("/study-groups") || access.canUseProfile || access.isStaff;
+  const currentGrade = profile?.gradeLevel ?? registration?.gradeLevel;
   return <ConnectedFrame><h1>{profile ? "Your Smart Profile." : "Find what fits you."}</h1>
     <p className={styles.intro}>Your age, grade, and five-digit ZIP help match programs to you. Your profile is private. We don’t request GPS or your home address.</p>
     {needsReview && <p className={styles.note} role="status">Your profile needs a review before joining groups. Student profiles require ages 13–19, grades 9–12, and acceptance of the current agreement.</p>}
@@ -67,8 +69,14 @@ export async function ConnectedProfile({ returnTo, edit }: { returnTo?: JourneyR
     {showForm && (agreement ? <ConnectedForm action={saveProfileAction.bind(null, userId, profile ? "update" : "create")} label={profile ? "Save profile changes" : "Save Smart Profile"} successHref={profileHref(returnTo?.href)}>
       <p className={styles.note}>1. Enter your details. 2. Read and accept the agreement. 3. Save your profile to continue.</p>
       <div className={styles.fields}>
-        <div className={styles.field}><label htmlFor="profile-age">Age</label><input id="profile-age" name="age" type="number" required min={13} max={19} defaultValue={profile?.age ?? registration?.age} /></div>
-        <div className={styles.field}><label htmlFor="profile-grade">Grade</label><select id="profile-grade" name="gradeLevel" required defaultValue={profile?.gradeLevel ?? registration?.gradeLevel ?? ""}><option value="" disabled>Choose your grade</option>{[9,10,11,12].map(value => <option key={value} value={value}>Grade {value}</option>)}</select></div>
+        <div className={styles.field}><label htmlFor="profile-age">Age</label><input id="profile-age" name="age" type="number" required min={STUDENT_ELIGIBILITY.minAge} max={STUDENT_ELIGIBILITY.maxAge} defaultValue={profile?.age ?? registration?.age} /></div>
+        <div className={styles.field}>
+          <label htmlFor="profile-grade">Grade</label>
+          <select id="profile-grade" name="gradeLevel" required defaultValue={isStudentGrade(currentGrade) ? currentGrade : ""}>
+            <option value="" disabled>Choose your grade</option>
+            {STUDENT_GRADES.map(value => <option key={value} value={value}>Grade {value}</option>)}
+          </select>
+        </div>
       </div>
       <div className={styles.field}><label htmlFor="profile-zip">Five-digit ZIP code</label><input id="profile-zip" name="zipCode" type="text" inputMode="numeric" autoComplete="postal-code" required pattern="[0-9]{5}" minLength={5} maxLength={5} defaultValue={profile?.zipCode} /></div>
       <p className={styles.note}>Student profiles are for ages 13–19 in grades 9–12. You can always browse as a guest.</p>

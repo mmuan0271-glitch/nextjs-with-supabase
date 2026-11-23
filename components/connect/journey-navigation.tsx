@@ -1,10 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { createContext, useContext, useEffect, useState, Suspense, type ReactNode } from "react";
-import { CalendarDays, Compass, House, UserRound, UsersRound } from "lucide-react";
+import { UserRound } from "lucide-react";
 import { profileHref, type JourneyCategory } from "@/lib/journey";
+import { programSearch, programSearchHref } from "@/lib/program-search";
+import { StudentNavigation, type StudentDestination } from "./student-navigation";
 import styles from "./journey-navigation.module.css";
 import { JourneyGuide } from "./journey-guide";
 
@@ -22,42 +24,50 @@ export function RememberCategory({ category }: { category: JourneyCategory }) {
 
 function MainNavigation() {
   const path = usePathname();
+  const params = useSearchParams();
   const { category } = useJourney();
   const show = ["/programs", "/planner", "/study-groups", "/profile", "/moderation", "/terms"]
     .some(route => path === route || path.startsWith(`${route}/`));
-  const back = path === "/programs" ? `/programs?category=${category}` : path;
-  const tabs = [
-    { href: "/home", label: "Home", icon: House, active: path === "/home" },
-    { href: `/programs?category=${category}`, label: "Explore", icon: Compass, active: path.startsWith("/programs") },
-    { href: "/planner", label: "My week", icon: CalendarDays, active: path === "/planner" },
-    { href: "/study-groups", label: "Study groups", icon: UsersRound, active: path.startsWith("/study-groups") || path === "/moderation" },
-    { href: path === "/profile" || path === "/home" ? "/profile" : profileHref(back), label: "Profile", icon: UserRound, active: path === "/profile" },
-  ];
   if (!show) return null;
-  return <div className={styles.navigation}>
-      <div className={styles.navFrame}>
-        <span className={styles.wordmark}>Your ConnectPHL</span>
-        <nav aria-label="Main navigation">{tabs.map(tab => {
-          const Icon = tab.icon;
-          return <Link key={tab.label} href={tab.href} aria-current={tab.active ? "page" : undefined}>
-            <Icon size={19} strokeWidth={1.8} aria-hidden="true" /><span>{tab.label}</span>
-          </Link>;
-        })}</nav>
-      </div>
-    </div>;
-}
 
-function PageGuide({ category }: { category: JourneyCategory }) {
-  const path = usePathname();
-  return path === "/home" ? null : <JourneyGuide category={category} />;
+  const selected = params.get("category");
+  const currentCategory = selected === "all" || selected === "education" || selected === "opportunities" || selected === "activities"
+    ? selected : "education";
+  const results = path === "/programs" ? programSearchHref(currentCategory, programSearch(params.get("q"), params.get("match"))) : undefined;
+  const template = params.get("template");
+  const profileReturn = results ?? (path === "/study-groups/new" && template
+    ? `${path}?${new URLSearchParams({ template })}` : path);
+  const active: StudentDestination | null = path.startsWith("/programs") ? "explore"
+    : path === "/planner" ? "week"
+    : path.startsWith("/study-groups") || path === "/moderation" ? "groups"
+    : null;
+  const profileActive = path === "/profile";
+
+  return (
+    <header className={styles.navigation}>
+      <div className={styles.navFrame}>
+        <Link className={styles.wordmark} href="/home" aria-label="ConnectPHL home"><span aria-hidden="true" />ConnectPHL</Link>
+        <StudentNavigation
+          active={active}
+          className={styles.links}
+          label="Main navigation"
+          exploreHref={results ?? (active === "explore" ? `/programs?category=${category}` : undefined)}
+        />
+        <Link className={styles.profile} href={profileActive ? "/profile" : profileHref(profileReturn)} aria-current={profileActive ? "page" : undefined} aria-label="Smart Profile">
+          <UserRound size={19} strokeWidth={1.85} aria-hidden="true" />
+          <span>Profile</span>
+        </Link>
+      </div>
+    </header>
+  );
 }
 
 export function JourneyShell({ children }: { children: ReactNode }) {
   const [category, setCategory] = useState<JourneyCategory>("education");
   return <JourneyContext.Provider value={{ category, setCategory }}>
-    <div className={styles.shell}>
+    <div>
       <Suspense fallback={null}><MainNavigation /></Suspense>
-      <div className={styles.content}><Suspense fallback={null}><PageGuide category={category} /></Suspense>{children}</div>
+      <div className={styles.content}><Suspense fallback={null}><JourneyGuide /></Suspense>{children}</div>
     </div>
   </JourneyContext.Provider>;
 }

@@ -67,14 +67,14 @@
   }
 }
 
-/* Entry screens follow the supplied ConnectPHL style tile. */
 .entry-shell {
-  --foreground: 0 0% 7.5%;
-  --primary: 196 94% 13%;
-  --ring: 196 94% 13%;
+  --foreground: 191 48% 17%;
+  --primary: 191 82% 15%;
+  --ring: 171 70% 30%;
   min-height: 100svh;
-  background: #f5f5f5;
-  color: #131313;
+  background: radial-gradient(ellipse at 12% 0%, #dcece7 0, transparent 45%), #f8f7ee;
+  color: #15343b;
+  color-scheme: light;
   font-family: var(--font-roboto), Arial, sans-serif;
 }
 .entry-main {
@@ -82,7 +82,7 @@
   align-items: center;
   justify-content: center;
   min-height: calc(100svh - 58px);
-  padding: 24px 20px;
+  padding: clamp(20px, 4vw, 58px) 20px;
 }
 .entry-logo,
 .entry-illustration {
@@ -130,22 +130,22 @@
   transition: background-color 150ms ease;
 }
 .auth-primary {
-  background: #808a9f;
+  background: #073b47;
   color: #fff;
 }
 .auth-primary:hover {
-  background: #717c92;
+  background: #175863;
 }
 .auth-primary:disabled {
   opacity: 0.65;
   cursor: wait;
 }
 .auth-secondary {
-  background: #d3dae6;
-  color: #131313;
+  background: #dcece7;
+  color: #073b47;
 }
 .auth-secondary:hover {
-  background: #c6cfdf;
+  background: #cae2d9;
 }
 .entry-welcome .welcome-sign-in,
 .entry-welcome .welcome-sign-up {
@@ -178,20 +178,29 @@
 }
 .entry-account {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, .95fr) minmax(0, 1.05fr);
   align-items: center;
-  gap: 64px;
-  width: min(100%, 1000px);
-  min-height: 760px;
-  padding: 40px;
-  border-radius: 50px;
-  background: #eeebd3;
+  gap: clamp(24px, 5vw, 68px);
+  width: min(100%, 1040px);
+  min-height: 570px;
+  padding: 14px;
+  border: 1px solid #d9e4dd;
+  border-radius: 32px;
+  background: #fff;
+  box-shadow: 0 18px 60px #073b4710;
 }
 .account-art {
+  position: relative;
   align-self: stretch;
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
+  min-height: 460px;
+  padding: 28px;
+  overflow: hidden;
+  border-radius: 24px;
+  background: radial-gradient(circle at 73% 54%, #fff0cd 0 18%, transparent 18.3%), linear-gradient(155deg, #e7f1e9 0%, #bddad1 100%);
 }
 .entry-logo-link {
   display: block;
@@ -200,19 +209,20 @@
 }
 .account-art .entry-illustration {
   width: min(100%, 350px);
-  margin-top: auto;
+  margin-top: 32px;
 }
 .account-art-caption {
-  margin: 32px 0 64px;
-  color: #022f40;
-  font-family: var(--font-righteous), sans-serif;
-  font-size: 22px;
+  margin-top: 20px;
+  color: #073b47;
+  font-family: var(--font-adlam), sans-serif;
+  font-size: clamp(16px, 2vw, 24px);
   text-align: center;
 }
 .account-content {
   width: 100%;
-  max-width: 400px;
+  max-width: 455px;
   margin-inline: auto;
+  padding: 24px 22px 24px 0;
 }
 .auth-back {
   display: inline-flex;
@@ -230,8 +240,8 @@
 .auth-heading {
   margin: 0;
   color: #022f40;
-  font-family: var(--font-righteous), sans-serif;
-  font-size: clamp(30px, 4vw, 38px);
+  font-family: var(--font-adlam), sans-serif;
+  font-size: clamp(30px, 4vw, 42px);
   font-weight: 400;
   line-height: 1.2;
 }
@@ -244,8 +254,8 @@
 .auth-fields {
   display: flex;
   flex-direction: column;
-  gap: 22px;
-  margin-top: 30px;
+  gap: 17px;
+  margin-top: 24px;
 }
 .auth-field {
   display: flex;
@@ -263,10 +273,10 @@
   height: 54px;
   margin-top: 0;
   padding: 12px 16px;
-  border: 1px solid #929db0;
-  border-radius: 16px;
-  background: #ffffff99;
-  color: #131313;
+  border: 1px solid #b8ccc6;
+  border-radius: 13px;
+  background: #fafffb;
+  color: #15343b;
   font-size: 16px;
   line-height: 1.4;
 }
@@ -293,7 +303,7 @@
   color: #022f40;
 }
 .auth-password-toggle:hover {
-  background: #d3dae6;
+  background: #dcece7;
 }
 .auth-form .auth-primary {
   width: 100%;
@@ -328,7 +338,7 @@
   text-underline-offset: 4px;
 }
 .auth-guest-link:hover {
-  background: #d3dae6;
+  background: #dcece7;
 }
 .auth-error {
   margin-top: 18px;
@@ -347,25 +357,27 @@
   font-size: 13px;
   line-height: 1.6;
 }
-.entry-shell :is(a, button, input):focus-visible {
+.entry-shell :is(a, button, input, select):focus-visible {
   outline: 3px solid #022f40;
   outline-offset: 4px;
 }
 @media (max-width: 850px) {
   .entry-account {
     grid-template-columns: minmax(0, 1fr);
-    gap: 12px;
-    width: min(100%, 440px);
-    padding: 22px 30px 32px;
+    gap: 20px;
+    width: min(100%, 480px);
+    padding: 12px;
     min-height: auto;
-    border-radius: 40px;
+    border-radius: 28px;
   }
+  .account-art { min-height: auto; padding: 12px; }
+  .account-content { padding: 0 16px 16px; }
   .account-art .entry-illustration,
   .account-art-caption {
     display: none;
   }
   .account-art .entry-logo-link {
-    max-width: 360px;
+    max-width: 220px;
   }
   .auth-back {
     margin-bottom: 18px;
@@ -376,7 +388,7 @@
     padding: 16px;
   }
   .entry-account {
-    padding: 18px 24px 30px;
+    padding: 10px;
   }
   .auth-heading {
     font-size: 32px;
@@ -396,9 +408,7 @@
     left: 12%;
     width: 76%;
   }
-  .entry-account {
-    padding-inline: 20px;
-  }
+  .account-content { padding-inline: 10px; }
   .auth-heading {
     font-size: 29px;
   }

@@ -6,8 +6,9 @@ import { ArrowLeft, ArrowRight, BookOpen, Check, CircleCheck, FileText, FlaskCon
 import { BrandLogo, LearningIllustration } from "./entry-layout";
 import styles from "./smart-profile-demo.module.css";
 import { DEMO_AGREEMENT_SECTIONS as sections, DEMO_AGREEMENT_VERSION as agreementVersion, type DemoProfileSnapshot } from "@/lib/demo-agreement";
+import { isEligibleStudent, STUDENT_ELIGIBILITY, STUDENT_ELIGIBILITY_MESSAGE, STUDENT_GRADES } from "@/lib/auth/student-eligibility";
 
-type Step = "agreement" | "profile" | "review" | "guardian" | "guest";
+type Step = "agreement" | "profile" | "review" | "guest";
 type Details = { age: string; grade: string; zip: string };
 const emptyDetails: Details = { age: "", grade: "", zip: "" };
 
@@ -64,21 +65,15 @@ export function SmartProfileDemo({
   function submitProfile(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!accepted || !acceptedAt) { go("agreement"); return; }
-    if (!/^\d{1,3}$/.test(details.age) || Number(details.age) < 1 || Number(details.age) > 120) { setError("Enter an age between 1 and 120, using a whole number."); return; }
-    if (!/^\d{1,2}$/.test(details.grade) || Number(details.grade) < 1 || Number(details.grade) > 12) { setError("Choose a grade from 1 through 12."); return; }
+    if (!isEligibleStudent(Number(details.age), Number(details.grade))) { setError(STUDENT_ELIGIBILITY_MESSAGE); return; }
     if (!/^[0-9]{5}$/.test(details.zip)) { setError("Enter a ZIP code with exactly five digits."); return; }
-    if (Number(details.age) < 13) {
-      onClearProfile?.();
-      go("guardian");
-    } else {
-      onPreviewComplete?.({ details: { ...details }, acceptedAt, agreementVersion });
-      go("review");
-    }
+    onPreviewComplete?.({ details: { ...details }, acceptedAt, agreementVersion });
+    go("review");
   }
   function change(field: keyof Details, value: string) { setError(null); setDetails(current => ({ ...current, [field]: value })); }
 
-  const title = step === "agreement" ? "Your information. Your choice." : step === "profile" ? "A little about you." : step === "review" ? "Your profile preview." : step === "guardian" ? "Guardian approval needed." : "Explore at your own pace.";
-  const activeIndex = step === "guest" ? -1 : step === "agreement" ? 0 : step === "profile" || step === "guardian" ? 1 : 2;
+  const title = step === "agreement" ? "Your information. Your choice." : step === "profile" ? "A little about you." : step === "review" ? "Your profile preview." : "Explore at your own pace.";
+  const activeIndex = step === "guest" ? -1 : step === "agreement" ? 0 : step === "profile" ? 1 : 2;
 
   return (
     <div className={styles.page} ref={panel}>
@@ -93,7 +88,7 @@ export function SmartProfileDemo({
           <nav aria-label="Smart Profile setup" className={styles.progress}>
             <ol>{["Agreement", "Your details", "Review"].map((label, index) => <li key={label} aria-current={step !== "guest" && index === activeIndex ? "step" : undefined}><span>{index < activeIndex ? <Check size={14} aria-hidden="true" /> : index + 1}</span>{label}</li>)}</ol>
           </nav>
-          <div className={styles.intro}><p className={styles.eyebrow}>ConnectPHL Smart Profile</p><h1 tabIndex={-1}>{title}</h1><p>{step === "agreement" ? "Before sharing your details, take a moment to see how your Smart Profile would work." : step === "profile" ? "Try sample student details to see how setup feels. Please don’t enter real personal information." : step === "review" ? "This is a sample of the information you would review after setting up a Smart Profile." : step === "guardian" ? "The demo stops here for students under 13. It cannot verify a guardian or approve an account." : "You can browse without sharing eligibility details or accepting the profile agreement."}</p></div>
+          <div className={styles.intro}><p className={styles.eyebrow}>ConnectPHL Smart Profile</p><h1 tabIndex={-1}>{title}</h1><p>{step === "agreement" ? "Before sharing your details, take a moment to see how your Smart Profile would work." : step === "profile" ? "Try sample student details to see how setup feels. Please don’t enter real personal information." : step === "review" ? "This is a sample of the information you would review after setting up a Smart Profile." : "You can browse without sharing eligibility details or accepting the profile agreement."}</p></div>
 
           <div className={styles.layout}>
             <section className={styles.card}>
@@ -116,14 +111,20 @@ export function SmartProfileDemo({
               </>}
 
               {step === "profile" && <>
-                <div className={styles.cardHeading}><ShieldCheck size={23} aria-hidden="true" /><div><h2>Your eligibility details</h2><p>Age, grade, and a five-digit ZIP code</p></div></div>
+                <div className={styles.cardHeading}><ShieldCheck size={23} aria-hidden="true" /><div><h2>Your eligibility details</h2><p>Ages 13–19, grades 9–12, and a five-digit ZIP code</p></div></div>
                 <button type="button" className={styles.sample} onClick={() => { setDetails({age: "16", grade: "10", zip: "19104"}); setError(null); }}>Use sample details</button>
                 <form method="post" noValidate onSubmit={submitProfile}>
                   <fieldset className={styles.fields} disabled={!ready}>
                     <legend className={styles.srOnly}>Sample student profile</legend>
                     <div className={styles.columns}>
-                      <div className={styles.field}><label htmlFor="demo-age">Age</label><input id="demo-age" type="number" min="1" max="120" step="1" required inputMode="numeric" autoComplete="off" value={details.age} onChange={e => change("age", e.target.value)} aria-describedby={error ? "demo-profile-error" : undefined} /></div>
-                      <div className={styles.field}><label htmlFor="demo-grade">Grade</label><select id="demo-grade" required value={details.grade} onChange={e => change("grade", e.target.value)} aria-describedby={error ? "demo-profile-error" : undefined}><option value="">Choose a grade</option>{Array.from({length: 12}, (_, i) => <option key={i + 1} value={i + 1}>Grade {i + 1}</option>)}</select></div>
+                      <div className={styles.field}><label htmlFor="demo-age">Age</label><input id="demo-age" type="number" min={STUDENT_ELIGIBILITY.minAge} max={STUDENT_ELIGIBILITY.maxAge} step="1" required inputMode="numeric" autoComplete="off" value={details.age} onChange={e => change("age", e.target.value)} aria-describedby={error ? "demo-profile-error" : undefined} /></div>
+                      <div className={styles.field}>
+                        <label htmlFor="demo-grade">Grade</label>
+                        <select id="demo-grade" required value={details.grade} onChange={e => change("grade", e.target.value)} aria-describedby={error ? "demo-profile-error" : undefined}>
+                          <option value="" disabled>Choose a grade</option>
+                          {STUDENT_GRADES.map(value => <option key={value} value={value}>Grade {value}</option>)}
+                        </select>
+                      </div>
                     </div>
                     <div className={styles.field}><label htmlFor="demo-zip">ZIP code</label><input id="demo-zip" type="text" required maxLength={5} inputMode="numeric" autoComplete="off" value={details.zip} onChange={e => change("zip", e.target.value)} aria-describedby={`demo-zip-help${error ? " demo-profile-error" : ""}`} /><p id="demo-zip-help" className={styles.help}>Five digits only. No home address or precise location.</p></div>
                     <p className={styles.accepted}><CircleCheck size={17} aria-hidden="true" />Sample agreement accepted · {agreementVersion}</p>
@@ -140,11 +141,6 @@ export function SmartProfileDemo({
                 <dl className={styles.receipt}><div><dt>Age</dt><dd>{Number(details.age)}</dd></div><div><dt>Grade</dt><dd>{Number(details.grade)}</dd></div><div><dt>ZIP code</dt><dd>{details.zip}</dd></div><div><dt>Sample agreement</dt><dd>{agreementVersion} · Accepted</dd></div></dl>
                 {plannerHref ? <Link href={plannerHref} className={styles.primary}>Plan my free time <ArrowRight size={18} aria-hidden="true" /></Link> : <button type="button" className={styles.primary} onClick={guest}>Try guest browsing <ArrowRight size={18} aria-hidden="true" /></button>}
                 <button type="button" className={styles.guest} onClick={() => go("profile")}>Back to sample details</button>
-              </>}
-
-              {step === "guardian" && <>
-                <div className={styles.resultIcon}><ShieldCheck size={32} aria-hidden="true" /></div><h2>A guardian needs to approve first</h2><p className={styles.resultCopy}>In the live app, a trusted guardian-verification process must be completed before an under-13 profile can be created. This demo does not provide guardian approval.</p>
-                <button type="button" className={styles.primary} onClick={guest}>Continue as guest <ArrowRight size={18} aria-hidden="true" /></button><button type="button" className={styles.guest} onClick={() => go("profile")}>Back to sample details</button>
               </>}
 
               {step === "guest" && <>

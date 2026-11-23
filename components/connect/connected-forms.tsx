@@ -8,6 +8,7 @@ import { AvailabilityPlanner } from "./availability-planner";
 import { useJourney } from "./journey-navigation";
 import Link from "next/link";
 import {studyGroupStarter} from "@/lib/study-group-starters";
+import { isStudentGrade, STUDENT_GRADES } from "@/lib/auth/student-eligibility";
 
 export type ConnectedAction = (form: FormData) => Promise<ActionResult>;
 
@@ -63,14 +64,27 @@ export function ConnectedForm({ action, label, children, once = false, successHr
 export function ConnectedGroupFields({ grade,starterId }: { grade: number;starterId?:string }) {
   const [mode, setMode] = useState("online");
   const starter=studyGroupStarter(starterId);
+  const defaultGrade = isStudentGrade(grade) ? grade : "";
   return <>
     <p className={styles.note}>Choose a public meeting place or an online meeting. Never enter a student’s home address. New groups need moderator approval before other students can join.</p>
     <div className={styles.field}><label htmlFor="connected-title">Group title</label><input id="connected-title" name="title" required minLength={3} maxLength={120} placeholder="Algebra study circle" defaultValue={starter?.title}/></div>
     <div className={styles.field}><label htmlFor="connected-subject">Subject</label><input id="connected-subject" name="subject" required minLength={2} maxLength={100} placeholder="Mathematics" defaultValue={starter?.subject}/></div>
     <div className={styles.field}><label htmlFor="connected-description">Description (optional)</label><textarea id="connected-description" name="description" maxLength={2000} defaultValue={starter?.description}/></div>
     <div className={styles.fields}>
-      <div className={styles.field}><label htmlFor="connected-grade-min">Minimum grade</label><input id="connected-grade-min" name="gradeMin" type="number" required min={9} max={12} defaultValue={grade} /></div>
-      <div className={styles.field}><label htmlFor="connected-grade-max">Maximum grade</label><input id="connected-grade-max" name="gradeMax" type="number" required min={9} max={12} defaultValue={grade} /></div>
+      <div className={styles.field}>
+        <label htmlFor="connected-grade-min">Minimum grade</label>
+        <select id="connected-grade-min" name="gradeMin" required defaultValue={defaultGrade}>
+          <option value="" disabled>Choose grade</option>
+          {STUDENT_GRADES.map(value => <option key={value} value={value}>Grade {value}</option>)}
+        </select>
+      </div>
+      <div className={styles.field}>
+        <label htmlFor="connected-grade-max">Maximum grade</label>
+        <select id="connected-grade-max" name="gradeMax" required defaultValue={defaultGrade}>
+          <option value="" disabled>Choose grade</option>
+          {STUDENT_GRADES.map(value => <option key={value} value={value}>Grade {value}</option>)}
+        </select>
+      </div>
     </div>
     <div className={styles.field}><label htmlFor="connected-meeting">Meeting time (your device timezone)</label><input id="connected-meeting" name="meetingAt" type="datetime-local" required /></div>
     <div className={styles.fields}>

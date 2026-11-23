@@ -1,15 +1,24 @@
-.guide { max-width:1120px; margin:18px auto 0; padding:20px 24px; border:1px solid #c9d0d4; border-radius:20px; background:#f9f9f2; color:#022f40; font-family:var(--font-roboto),Arial,sans-serif; }
-.steps { display:flex; flex-wrap:wrap; gap:12px 28px; padding:0; margin:0; list-style:none; color:#59667d; font-size:12px; }
-.steps li { display:flex; align-items:center; gap:8px; }
-.number { display:flex; flex-shrink:0; align-items:center; justify-content:center; width:25px; height:25px; border-radius:50%; background:#e2e6e9; font-weight:700; }
-.steps [aria-current="step"] { color:#022f40; font-weight:700; }
-.steps [aria-current="step"] .number { background:#022f40; color:white; }
-.steps [data-complete="true"] .number { background:#dbe9e0; color:#234c3a; }
-.next { display:flex; align-items:center; justify-content:space-between; gap:16px 28px; margin-top:16px; }
-.next:only-child { margin-top:0; }
-.heading { font-weight:700; font-size:15px; line-height:1.6; }
-.hint { max-width:680px; margin-top:4px; font-size:13px; line-height:1.8; color:#425661; }
-.next a { display:inline-flex; flex-shrink:0; align-items:center; gap:8px; min-height:44px; max-width:100%; font-size:12px; font-weight:700; line-height:1.7; text-decoration:underline; text-underline-offset:4px; }
-.next a:focus-visible { outline:3px solid #59667d; outline-offset:4px; border-radius:4px; }
-@media(max-width:1168px) { .guide { margin-inline:24px; } }
-@media(max-width:760px) { .guide { margin:14px 16px 0; padding:16px; border-radius:18px; } .steps { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; font-size:10px; line-height:1.5; } .steps li { align-items:flex-start; gap:5px; } .number { width:20px; height:20px; } .next { flex-direction:column; align-items:stretch; gap:8px; } .next a { flex-shrink:1; } .heading { font-size:14px; } .hint { font-size:12px; } }
+.guide {
+  width: min(calc(100% - 32px), 1120px);
+  margin: 14px auto 0;
+  font-family: var(--font-roboto), Arial, sans-serif;
+}
+
+.guide a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1px solid #cbddd5;
+  border-radius: 12px;
+  background: #dcece7;
+  color: #073b47;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.guide a:focus-visible {
+  outline: 2px solid #126454;
+  outline-offset: 3px;
+}
