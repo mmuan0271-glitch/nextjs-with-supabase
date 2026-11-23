@@ -11,7 +11,7 @@ async function Login({ searchParams }: { searchParams: Promise<{ next?: string |
 export default function Page({ searchParams }: { searchParams: Promise<{ next?: string | string[] }> }) {
   return (
     <EntryScreen contentId="login-content">
-      <AuthFrame showBackLink={false}>
+      <AuthFrame backHref="/home" backLabel="Back to welcome">
         <Suspense fallback={<p>Loading sign in…</p>}><Login searchParams={searchParams} /></Suspense>
       </AuthFrame>
     </EntryScreen>

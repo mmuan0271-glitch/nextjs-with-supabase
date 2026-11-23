@@ -23,7 +23,7 @@ export function RememberCategory({ category }: { category: JourneyCategory }) {
 function MainNavigation() {
   const path = usePathname();
   const { category } = useJourney();
-  const show = ["/home", "/programs", "/planner", "/study-groups", "/profile", "/moderation", "/terms"]
+  const show = ["/programs", "/planner", "/study-groups", "/profile", "/moderation", "/terms"]
     .some(route => path === route || path.startsWith(`${route}/`));
   const back = path === "/programs" ? `/programs?category=${category}` : path;
   const tabs = [
@@ -47,12 +47,17 @@ function MainNavigation() {
     </div>;
 }
 
+function PageGuide({ category }: { category: JourneyCategory }) {
+  const path = usePathname();
+  return path === "/home" ? null : <JourneyGuide category={category} />;
+}
+
 export function JourneyShell({ children }: { children: ReactNode }) {
   const [category, setCategory] = useState<JourneyCategory>("education");
   return <JourneyContext.Provider value={{ category, setCategory }}>
     <div className={styles.shell}>
       <Suspense fallback={null}><MainNavigation /></Suspense>
-      <div className={styles.content}><Suspense fallback={null}><JourneyGuide category={category} /></Suspense>{children}</div>
+      <div className={styles.content}><Suspense fallback={null}><PageGuide category={category} /></Suspense>{children}</div>
     </div>
   </JourneyContext.Provider>;
 }

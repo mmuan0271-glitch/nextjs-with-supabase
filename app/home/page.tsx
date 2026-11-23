@@ -1,10 +1,8 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { getDemoProfile } from "@/lib/demo-profile";
-import { HomeScreen } from "@/components/connect/home-screen";
-import { MainAppDemoAccountControls } from "@/components/connect/main-app-demo";
-import { AccountControls } from "@/components/connect/account-controls";
-import { IS_MAIN_APP_TERMS_DEMO } from "@/lib/main-app-demo";
+import { StudentLobby } from "@/components/connect/lobby-screen";
+import { loadHomeData } from "@/lib/homepage-data";
+import { GuestHomeFallback } from "@/components/connect/guest-home-fallback";
 
 export const metadata: Metadata = {
   title: "Welcome · ConnectPHL",
@@ -12,9 +10,12 @@ export const metadata: Metadata = {
 };
 
 export default function HomePage() {
-  return <HomeScreen termsHref="/terms" accountControls={<Suspense fallback={<p className="p-4 text-sm">Loading sample account…</p>}><HomeAccount /></Suspense>} />;
+  return <>
+    <noscript><style>{"[data-student-stream] { display: none; }"}</style><GuestHomeFallback /></noscript>
+    <div data-student-stream><Suspense fallback={<p className="min-h-screen bg-[#f7f5e6] p-8 text-[#003c4e]" role="status">Opening ConnectPHL…</p>}><HomeLobby /></Suspense></div>
+  </>;
 }
 
-async function HomeAccount() {
-  return IS_MAIN_APP_TERMS_DEMO ? <MainAppDemoAccountControls profileActive={!!(await getDemoProfile())} /> : <AccountControls />;
+async function HomeLobby() {
+  return <StudentLobby data={await loadHomeData()} />;
 }

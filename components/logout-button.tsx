@@ -26,7 +26,7 @@ export function LogoutButton({
       const supabase = createClient();
       const { error } = await supabase.auth.signOut({ scope: "local" });
       if (error) throw error;
-      router.push("/auth/login");
+      router.push("/home");
       router.refresh();
     } catch (error: unknown) {
       const message =
