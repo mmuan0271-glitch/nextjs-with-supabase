@@ -14,6 +14,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import Link from "next/link";
 import { useState } from "react";
+import { authEmailCallback, authEmailError } from "@/lib/auth/email";
 
 export function SupabaseForgotPasswordForm({
   className,
@@ -35,13 +36,13 @@ export function SupabaseForgotPasswordForm({
       const { error } = await supabase.auth.resetPasswordForEmail(
         email.trim(),
         {
-          redirectTo: `${window.location.origin}/auth/callback?next=/auth/update-password`,
+          redirectTo: authEmailCallback(window.location.origin, "/auth/update-password"),
         },
       );
       if (error) throw error;
       setSuccess(true);
     } catch (error: unknown) {
-      setError(error instanceof Error ? error.message : "An error occurred");
+      setError(authEmailError(error));
     } finally {
       setIsLoading(false);
     }

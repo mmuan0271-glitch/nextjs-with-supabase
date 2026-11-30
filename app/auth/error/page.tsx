@@ -1,51 +1,21 @@
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Suspense } from "react";
+import { AuthFrame, EntryScreen } from "@/components/connect/entry-layout";
+import { IS_MAIN_APP_TERMS_DEMO } from "@/lib/main-app-demo";
+import Link from "next/link";
 
-async function ErrorContent({
-  searchParams,
-}: {
-  searchParams: Promise<{ error: string }>;
-}) {
-  const params = await searchParams;
-
+export default function Page() {
   return (
-    <>
-      {params?.error ? (
-        <p className="text-sm text-muted-foreground">
-          Code error: {params.error}
+    <EntryScreen contentId="auth-error-content">
+      <AuthFrame>
+        <h1 className="auth-heading">We couldn’t open this sign-in link</h1>
+        <p className="auth-intro">
+          The link may have expired or been opened in a different browser. Sign in if you’ve already confirmed your account, or request a new link below.
         </p>
-      ) : (
-        <p className="text-sm text-muted-foreground">
-          An unspecified error occurred.
-        </p>
-      )}
-    </>
-  );
-}
-
-export default function Page({
-  searchParams,
-}: {
-  searchParams: Promise<{ error: string }>;
-}) {
-  return (
-    <div className="flex min-h-svh w-full items-center justify-center p-6 md:p-10">
-      <div className="w-full max-w-sm">
-        <div className="flex flex-col gap-6">
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-2xl">
-                Sorry, something went wrong.
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <Suspense>
-                <ErrorContent searchParams={searchParams} />
-              </Suspense>
-            </CardContent>
-          </Card>
-        </div>
-      </div>
-    </div>
+        <ul className="mt-5 space-y-3 text-sm leading-relaxed">
+          {!IS_MAIN_APP_TERMS_DEMO && <li><Link href="/auth/sign-up-success" className="auth-link">Resend a confirmation email</Link></li>}
+          <li><Link href="/auth/forgot-password" className="auth-link">Request a password reset</Link></li>
+          <li><Link href="/home" className="auth-link">Continue as guest</Link></li>
+        </ul>
+      </AuthFrame>
+    </EntryScreen>
   );
 }

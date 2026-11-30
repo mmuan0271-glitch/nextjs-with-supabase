@@ -6,6 +6,7 @@ import { NextResponse, type NextRequest } from "next/server";
 export async function GET(request: NextRequest) {
   const url = new URL(request.url);
   const code = url.searchParams.get("code");
+  const flowId = url.searchParams.get("sb_flow_id");
   const next = callbackDestination(url.searchParams.get("next"));
   let destination = getAuthErrorPath(
     "This sign-in link is missing or has expired. Please request a new link.",
@@ -14,7 +15,7 @@ export async function GET(request: NextRequest) {
   if (code) {
     try {
       const supabase = await createClient();
-      const { error } = await supabase.auth.exchangeCodeForSession(code);
+      const { error } = await supabase.auth.exchangeCodeForSession(code, flowId ? { flowId } : undefined);
       if (!error) destination = next;
     } catch {
       destination = getAuthErrorPath(

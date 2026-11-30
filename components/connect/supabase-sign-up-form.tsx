@@ -10,6 +10,7 @@ import type { SensitiveAgreement } from "@/lib/profiles/repository";
 import styles from "./signup-consent-demo.module.css";
 import { accountHref } from "@/lib/auth/journey";
 import { AgreementBody } from "./agreement-body";
+import { authEmailCallback, authEmailError } from "@/lib/auth/email";
 
 export function SupabaseSignUpForm({
   agreement,
@@ -56,7 +57,7 @@ export function SupabaseSignUpForm({
         email: email.trim(),
         password,
         options: {
-          emailRedirectTo: `${window.location.origin}/auth/callback?${new URLSearchParams({ next: nextHref })}`,
+          emailRedirectTo: authEmailCallback(window.location.origin, nextHref),
         },
       });
       if (error) throw error;
@@ -67,7 +68,7 @@ export function SupabaseSignUpForm({
         router.replace(`/auth/sign-up-success?${new URLSearchParams({ next: nextHref })}`);
       }
     } catch (error: unknown) {
-      setError(error instanceof Error ? error.message : "An error occurred");
+      setError(authEmailError(error));
     } finally {
       setIsLoading(false);
     }
