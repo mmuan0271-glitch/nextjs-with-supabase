@@ -12,8 +12,9 @@ import { isStudentGrade, STUDENT_GRADES } from "@/lib/auth/student-eligibility";
 
 export type ConnectedAction = (form: FormData) => Promise<ActionResult>;
 
-export function ConnectedForm({ action, label, children, once = false, successHref }: {
+export function ConnectedForm({ action, label, children, once = false, successHref, className = styles.form, submitClassName = styles.button }: {
   action: ConnectedAction; label: string; children?: ReactNode; once?: boolean; successHref?: string;
+  className?: string; submitClassName?: string;
 }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
@@ -30,7 +31,7 @@ export function ConnectedForm({ action, label, children, once = false, successHr
     return () => clearTimeout(timer);
   }, [busy]);
   useEffect(() => { if (result && !result.ok) error.current?.focus(); }, [result]);
-  return <form method="post" className={styles.form} aria-busy={busy} onSubmit={async event => {
+  return <form method="post" className={className} aria-busy={busy} onSubmit={async event => {
     event.preventDefault();
     if (!ready || busy || once && result?.ok) return;
     const form = new FormData(event.currentTarget);
@@ -56,7 +57,7 @@ export function ConnectedForm({ action, label, children, once = false, successHr
     <fieldset disabled={!ready || busy || once && !!result?.ok} className="grid min-w-0 gap-4">{children}</fieldset>
     {result && <p ref={error} tabIndex={-1} className={result.ok ? styles.success : styles.error} role={result.ok ? "status" : "alert"}>{result.message}</p>}
     {slow && <p className={styles.note} role="status">This is taking longer than expected. You can <Link className={styles.link} href="/home">return Home</Link>. Check this page before submitting again.</p>}
-    <button className={styles.button} type="submit" disabled={!ready || busy || once && !!result?.ok}>{busy ? "Saving…" : once && result?.ok ? "Sent" : label}</button>
+    <button className={submitClassName} type="submit" disabled={!ready || busy || once && !!result?.ok}>{busy ? "Saving…" : once && result?.ok ? "Sent" : label}</button>
     <noscript><p>Enable JavaScript to save changes. You can still browse programs without an account.</p></noscript>
   </form>;
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import {useState} from "react";
+import {useEffect,useState} from "react";
 import {useRouter} from "next/navigation";
 import Link from "next/link";
 import {EMPTY_PREFERENCES,INTERESTS,MATCHING_GOALS,preferencesFromForm,type MatchingPreferences} from "@/lib/matching";
@@ -19,13 +19,15 @@ function Fields({preferences,agreementId}:{preferences:MatchingPreferences;agree
 }
 export function MatchingPreferencesEditor({initial=EMPTY_PREFERENCES,action,agreementId}:{initial?:MatchingPreferences;action?:ConnectedAction;agreementId?:string}){
  const router=useRouter();const [busy,setBusy]=useState(false),[message,setMessage]=useState(""),[error,setError]=useState("");
+ const [ready,setReady]=useState(false);
+ useEffect(()=>setReady(true),[]);
  return <section className="my-6 grid gap-4 rounded-3xl border border-[#bec7cf] bg-[#f8f8f1] p-6 text-[#023040]">
   <h2 className="text-xl font-bold">Make your matches smarter</h2><p className="text-sm leading-6">Choose interests, a goal, and optional GPA. Your saved availability also helps compare program schedules. You can clear any optional details and save again.</p>
   {!action&&<p className="text-xs leading-5">Use fictional preferences and GPA for this sample profile.</p>}
   {action?<ConnectedForm action={action} label="Save matching preferences"><Fields preferences={initial} agreementId={agreementId}/></ConnectedForm>:<form className="grid gap-5" method="post" onSubmit={async event=>{
-   event.preventDefault();if(busy)return;const form=new FormData(event.currentTarget);setError("");setMessage("");setBusy(true);
+   event.preventDefault();if(!ready||busy)return;const form=new FormData(event.currentTarget);setError("");setMessage("");setBusy(true);
    try{const preferences=preferencesFromForm(form);const {response,result}=await previewRequest("/api/demo/preferences",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({preferences,accepted:form.get("acceptSensitiveTerms")==="on"})});if(!response.ok)throw new Error(result.error||"Preferences could not be saved.");setMessage("Sample matching preferences saved. Your options are updated.");router.refresh();}
    catch(e){setError(e instanceof Error?e.message:"Please try again.");}finally{setBusy(false);}
-  }}><fieldset className="grid gap-5" disabled={busy}><Fields preferences={initial}/><button className="rounded-xl bg-[#023040] px-5 py-3 font-bold text-white" type="submit">{busy?"Saving…":"Save matching preferences"}</button></fieldset>{message&&<p role="status" className="text-sm">{message}</p>}{error&&<p role="alert" className="text-sm text-red-800">{error}</p>}</form>}
+  }}><fieldset className="grid gap-5" disabled={!ready||busy}><Fields preferences={initial}/><button className="rounded-xl bg-[#023040] px-5 py-3 font-bold text-white" type="submit">{busy?"Saving…":"Save matching preferences"}</button></fieldset>{message&&<p role="status" className="text-sm">{message}</p>}{error&&<p role="alert" className="text-sm text-red-800">{error}</p>}</form>}
  </section>;
 }

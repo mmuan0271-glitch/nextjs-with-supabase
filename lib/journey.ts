@@ -44,3 +44,10 @@ export function profileHref(next?: string, edit = false) {
   if (edit) params.set("edit", "1");
   return `/profile${params.size ? `?${params}` : ""}`;
 }
+
+export function profileBrowseHref(returnTo?: JourneyReturn): string {
+  const href = returnTo?.href;
+  if (href === "/home" || href === "/planner" || href === "/programs"
+    || href?.startsWith("/programs?") || href?.startsWith("/programs/")) return href;
+  return "/programs?category=all";
+}

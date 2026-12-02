@@ -9,18 +9,18 @@ import { loadSensitiveAgreement, loadSmartProfile } from "@/lib/profiles/reposit
 import { accountAccess, groupSummaries } from "@/lib/mvp/application";
 import { browsePrograms, getProgram, listReports, loadAvailability, MvpDataError, studyGroupDetails, type ProgramRecord } from "@/lib/mvp/repository";
 import { createGroupAction, groupAction, moderationAction, reportAction, saveAvailabilityAction, saveProfileAction, withdrawProfileAction } from "@/lib/mvp/actions";
-import { CATEGORY_LABELS, profileHref, type JourneyReturn } from "@/lib/journey";
+import { CATEGORY_LABELS, profileBrowseHref, profileHref, type JourneyReturn } from "@/lib/journey";
 import { BrandLogo } from "./entry-layout";
 import { ConnectedForm, ConnectedGroupFields, ConnectedPlannerForm, type ConnectedAction } from "./connected-forms";
 import { ProgramTabs } from "./program-tabs";
 import { RememberCategory } from "./journey-navigation";
 import styles from "./study-groups.module.css";
+import profileStyles from "./profile-setup.module.css";
 import { accountHref } from "@/lib/auth/journey";
 import { isStudentGrade, STUDENT_ELIGIBILITY, STUDENT_GRADES } from "@/lib/auth/student-eligibility";
 import { AgreementBody } from "./agreement-body";
 import { MatchingPreferencesEditor } from "./matching-preferences";
 import { saveMatchingPreferencesAction } from "@/lib/mvp/actions";
-import { MATCHING_GOALS } from "@/lib/matching";
 import {ProgramOptions} from "./program-options";
 import {StudyGroupStarters} from "./study-group-starters";
 import {studyGroupStarter} from "@/lib/study-group-starters";
@@ -49,51 +49,144 @@ function ProfileGate({ signedIn, next }: { signedIn: boolean; next: string }) {
   </div></ConnectedFrame>;
 }
 
+function ProfileScreen({ title, intro, children }: { title: string; intro?: string; children: ReactNode }) {
+  return (
+    <div className={profileStyles.page}>
+      <main className={profileStyles.frame} aria-labelledby="smart-profile-title">
+        <h1 id="smart-profile-title" className={profileStyles.heading}>{title}</h1>
+        {intro && <p className={profileStyles.intro}>{intro}</p>}
+        {children}
+      </main>
+    </div>
+  );
+}
+
+function ProfilePrivacy({ userId }: { userId: string }) {
+  return (
+    <details className={profileStyles.settings}>
+      <summary>Privacy controls</summary>
+      <p>Withdraw your consent to remove your profile, close your groups, and leave your memberships. Your account and minimal consent and report records stay.</p>
+      <ConnectedForm action={withdrawProfileAction.bind(null, userId)} label="Withdraw consent and remove profile">
+        <label className={profileStyles.acceptance}><input name="confirmWithdrawal" type="checkbox" required />I want to withdraw consent and remove my profile.</label>
+      </ConnectedForm>
+    </details>
+  );
+}
+
 export async function ConnectedProfile({ returnTo, edit }: { returnTo?: JourneyReturn; edit: boolean }) {
+  const browseHref = profileBrowseHref(returnTo);
   let state, access;
   try {
     const client = await createClient();
     state = await loadSmartProfile(client);
     access = await accountAccess(client);
+  } catch (error) {
+    if (error instanceof ProfileError && error.code === "auth") {
+      const next = profileHref(returnTo?.href);
+      return (
+        <ProfileScreen title="Smart Profile" intro="Sign in to save your profile and find programs that fit.">
+          <div className={profileStyles.actions}>
+            <Link className={profileStyles.primary} href={accountHref("login", next)}>Sign in</Link>
+            <Link className={profileStyles.secondary} href={accountHref("sign-up", next)}>Create account</Link>
+            <Link className={profileStyles.secondary} href={browseHref}>Browse as a guest</Link>
+          </div>
+        </ProfileScreen>
+      );
+    }
+    return (
+      <ProfileScreen title="Smart Profile">
+        <p className={profileStyles.error} role="alert">{errorMessage(error)}</p>
+        <Link className={profileStyles.secondary} href={browseHref}>Browse programs</Link>
+      </ProfileScreen>
+    );
   }
-  catch (error) { return error instanceof ProfileError && error.code === "auth" ? <ProfileGate signedIn={false} next={returnTo?.href ?? "/profile"} /> : <Unavailable error={error} />; }
   const { profile, agreement, userId, registration } = state;
   const needsReview = !!profile && !access.canUseProfile;
-  const showForm = !profile || edit || needsReview;
-  const canReturn = !returnTo?.href.startsWith("/study-groups") || access.canUseProfile || access.isStaff;
-  const currentGrade = profile?.gradeLevel ?? registration?.gradeLevel;
-  return <ConnectedFrame><h1>{profile ? "Your Smart Profile." : "Find what fits you."}</h1>
-    <p className={styles.intro}>Your age, grade, and five-digit ZIP help match programs to you. Your profile is private. We don’t request GPS or your home address.</p>
-    {needsReview && <p className={styles.note} role="status">Your profile needs a review before joining groups. Student profiles require ages 13–19, grades 9–12, and acceptance of the current agreement.</p>}
-    {profile && <section className={styles.card}><h2>Saved profile</h2><p>Age {profile.age} · Grade {profile.gradeLevel} · ZIP {profile.zipCode}</p><Link className={styles.link} href={profileHref(returnTo?.href, true)}>Edit profile</Link></section>}
-    {showForm && (agreement ? <ConnectedForm action={saveProfileAction.bind(null, userId, profile ? "update" : "create")} label={profile ? "Save profile changes" : "Save Smart Profile"} successHref={profileHref(returnTo?.href)}>
-      <p className={styles.note}>1. Enter your details. 2. Read and accept the agreement. 3. Save your profile to continue.</p>
-      <div className={styles.fields}>
-        <div className={styles.field}><label htmlFor="profile-age">Age</label><input id="profile-age" name="age" type="number" required min={STUDENT_ELIGIBILITY.minAge} max={STUDENT_ELIGIBILITY.maxAge} defaultValue={profile?.age ?? registration?.age} /></div>
-        <div className={styles.field}>
-          <label htmlFor="profile-grade">Grade</label>
-          <select id="profile-grade" name="gradeLevel" required defaultValue={isStudentGrade(currentGrade) ? currentGrade : ""}>
-            <option value="" disabled>Choose your grade</option>
-            {STUDENT_GRADES.map(value => <option key={value} value={value}>Grade {value}</option>)}
-          </select>
+
+  if (!profile || edit || needsReview) {
+    const currentGrade = profile?.gradeLevel ?? registration?.gradeLevel;
+    return (
+      <ProfileScreen
+        title={profile ? "Edit Smart Profile" : "Smart Profile"}
+        intro="Your age, grade, and ZIP code help us find programs that fit."
+      >
+        {needsReview && <p className={profileStyles.notice} role="status">Review your details and accept the current agreement to join groups.</p>}
+        {agreement ? (
+          <ConnectedForm
+            action={saveProfileAction.bind(null, userId, profile ? "update" : "create")}
+            label={profile ? "Save changes" : "Save profile"}
+            successHref={profileHref(returnTo?.href)}
+            className={profileStyles.card}
+            submitClassName={profileStyles.primary}
+          >
+            <div className={profileStyles.sampleFields}>
+              <div className={profileStyles.field}>
+                <label htmlFor="profile-age">Age</label>
+                <input id="profile-age" name="age" type="number" required min={STUDENT_ELIGIBILITY.minAge} max={STUDENT_ELIGIBILITY.maxAge} defaultValue={profile?.age ?? registration?.age} />
+              </div>
+              <div className={profileStyles.field}>
+                <label htmlFor="profile-grade">Grade</label>
+                <select id="profile-grade" name="gradeLevel" required defaultValue={isStudentGrade(currentGrade) ? currentGrade : ""}>
+                  <option value="" disabled>Choose grade</option>
+                  {STUDENT_GRADES.map(value => <option key={value} value={value}>Grade {value}</option>)}
+                </select>
+              </div>
+              <div className={profileStyles.field}>
+                <label htmlFor="profile-zip">ZIP code</label>
+                <input id="profile-zip" name="zipCode" type="text" inputMode="numeric" autoComplete="postal-code" required pattern="[0-9]{5}" minLength={5} maxLength={5} defaultValue={profile?.zipCode} />
+              </div>
+            </div>
+            <div className={profileStyles.agreement}>
+              <details>
+                <summary>Read Terms &amp; Privacy</summary>
+                <p className={profileStyles.notice}>{agreement.version}</p>
+                <AgreementBody title={agreement.title} body={agreement.body} />
+              </details>
+              <input type="hidden" name="agreementId" value={agreement.id} />
+              <label className={profileStyles.acceptance}>
+                <input name="acceptSensitiveTerms" type="checkbox" required />
+                I have read and accept the sensitive-data agreement.
+              </label>
+            </div>
+          </ConnectedForm>
+        ) : (
+          <p className={profileStyles.notice} role="status">You can save a profile once ConnectPHL publishes its sensitive-data agreement.</p>
+        )}
+        <div className={profileStyles.actions}>
+          {profile && edit && !needsReview && <Link className={profileStyles.secondary} href={profileHref(returnTo?.href)}>Cancel changes</Link>}
+          <Link className={profileStyles.secondary} href={browseHref}>Browse programs</Link>
+          {access.isStaff && <Link className={profileStyles.secondary} href="/moderation">Open moderator queue</Link>}
         </div>
+        {profile && needsReview && <ProfilePrivacy userId={userId} />}
+      </ProfileScreen>
+    );
+  }
+
+  const canReturn = !returnTo?.href.startsWith("/study-groups") || access.canUseProfile || access.isStaff;
+  const next = canReturn && returnTo ? returnTo : { href: browseHref, action: "Browse programs" };
+  return (
+    <ProfileScreen title="Smart Profile">
+      <section className={profileStyles.card} aria-label="Saved profile">
+        <dl className={profileStyles.summary}>
+          <div><dt>Age</dt><dd>{profile.age}</dd></div>
+          <div><dt>Grade</dt><dd>{profile.gradeLevel}</dd></div>
+          <div><dt>ZIP code</dt><dd>{profile.zipCode}</dd></div>
+        </dl>
+        <Link className={profileStyles.secondary} href={profileHref(returnTo?.href, true)}>Edit profile</Link>
+      </section>
+      <div className={profileStyles.actions}>
+        <Link className={profileStyles.primary} href={next.href}>{next.action}</Link>
+        {access.isStaff && <Link className={profileStyles.secondary} href="/moderation">Open moderator queue</Link>}
       </div>
-      <div className={styles.field}><label htmlFor="profile-zip">Five-digit ZIP code</label><input id="profile-zip" name="zipCode" type="text" inputMode="numeric" autoComplete="postal-code" required pattern="[0-9]{5}" minLength={5} maxLength={5} defaultValue={profile?.zipCode} /></div>
-      <p className={styles.note}>Student profiles are for ages 13–19 in grades 9–12. You can always browse as a guest.</p>
-      <details className={styles.card}><summary>{agreement.title} · {agreement.version}</summary><AgreementBody title={agreement.title} body={agreement.body} /></details>
-      <input type="hidden" name="agreementId" value={agreement.id} />
-      <label className="flex items-start gap-3 text-sm leading-6"><input name="acceptSensitiveTerms" type="checkbox" required className="mt-1 h-5 w-5 shrink-0" />I have read and explicitly accept this sensitive-data agreement.</label>
-    </ConnectedForm> : <p className={styles.note} role="status">Profile setup will open when ConnectPHL publishes its sensitive-data agreement. You can continue browsing without a profile.</p>)}
-    {profile && edit && !needsReview && <Link className={styles.link} href={profileHref(returnTo?.href)}>Cancel profile changes</Link>}
-    {profile&&access.canUseProfile&&agreement&&<MatchingPreferencesEditor initial={state.preferences} agreementId={agreement.id} action={saveMatchingPreferencesAction.bind(null,userId)}/>}
-    {state.preferences.goal&&<p className={styles.note}>Your goal: {MATCHING_GOALS.find(goal=>goal.id===state.preferences.goal)?.name}. <Link className={styles.link} href={`/programs?category=${MATCHING_GOALS.find(goal=>goal.id===state.preferences.goal)?.category??"education"}`}>Explore options for this goal</Link></p>}
-    {access.isStaff&&<Link className={styles.link} href="/moderation">Open moderator queue</Link>}
-    <section className={styles.card}><h2>Choose your next step</h2><nav className={styles.actions} aria-label="After Smart Profile">
-      {returnTo && canReturn ? <Link className={styles.button} href={returnTo.href}>{returnTo.action}</Link> : <Link className={styles.button} href="/home">Next: choose a category</Link>}
-      <Link className={styles.link} href="/programs?category=education">Explore programs</Link><Link className={styles.link} href="/planner">Plan my week</Link>{(access.canUseProfile || access.isStaff) && <Link className={styles.link} href="/study-groups">Study groups</Link>}
-    </nav></section>
-    {profile && <details className={styles.card}><summary>Privacy controls</summary><p>Withdraw your consent and remove your Smart Profile. This also closes your groups and leaves your memberships. Your login account and minimal consent/report records remain.</p><ConnectedForm action={withdrawProfileAction.bind(null, userId)} label="Withdraw consent and remove profile"><label className="flex items-start gap-3"><input name="confirmWithdrawal" type="checkbox" required />I want to withdraw consent and remove my profile.</label></ConnectedForm></details>}
-  </ConnectedFrame>;
+      {access.canUseProfile && agreement && (
+        <details className={profileStyles.settings}>
+          <summary>Matching preferences</summary>
+          <MatchingPreferencesEditor initial={state.preferences} agreementId={agreement.id} action={saveMatchingPreferencesAction.bind(null, userId)} />
+        </details>
+      )}
+      <ProfilePrivacy userId={userId} />
+    </ProfileScreen>
+  );
 }
 
 function date(value: string | null) { return value ? new Date(value).toLocaleString("en-US", { timeZone: "America/New_York", dateStyle: "medium", timeStyle: "short" }) + " (Philadelphia time)" : "No deadline listed"; }
