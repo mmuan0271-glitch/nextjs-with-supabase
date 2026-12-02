@@ -1,19 +1,36 @@
 import { LoginForm } from "@/components/login-form";
-import { AuthFrame, EntryScreen } from "@/components/connect/entry-layout";
+import { AccountChoices, SignInEntry } from "@/components/connect/sign-in-entry";
 import { Suspense } from "react";
-import { signInDestination } from "@/lib/auth/journey";
+import { accountHref, signInDestination } from "@/lib/auth/journey";
 
-async function Login({ searchParams }: { searchParams: Promise<{ next?: string | string[] }> }) {
+type LoginQuery = Promise<{ next?: string | string[]; view?: string | string[] }>;
+
+async function Login({ searchParams }: { searchParams: LoginQuery }) {
   const query = await searchParams;
-  return <LoginForm nextHref={signInDestination(typeof query.next === "string" ? query.next : undefined)} />;
+  const nextHref = signInDestination(typeof query.next === "string" ? query.next : undefined);
+
+  if (query.view === "form") {
+    return (
+      <SignInEntry backHref={accountHref("login", nextHref)}>
+        <LoginForm nextHref={nextHref} />
+      </SignInEntry>
+    );
+  }
+
+  const signInParams = new URLSearchParams({ view: "form" });
+  if (nextHref !== "/home") signInParams.set("next", nextHref);
+
+  return (
+    <SignInEntry>
+      <AccountChoices signInHref={`/auth/login?${signInParams}`} signUpHref={accountHref("sign-up", nextHref)} />
+    </SignInEntry>
+  );
 }
 
-export default function Page({ searchParams }: { searchParams: Promise<{ next?: string | string[] }> }) {
+export default function Page({ searchParams }: { searchParams: LoginQuery }) {
   return (
-    <EntryScreen contentId="login-content">
-      <AuthFrame backHref="/home" backLabel="Back to welcome">
-        <Suspense fallback={<p>Loading sign in…</p>}><Login searchParams={searchParams} /></Suspense>
-      </AuthFrame>
-    </EntryScreen>
+    <Suspense fallback={<p className="p-6" role="status">Loading account options…</p>}>
+      <Login searchParams={searchParams} />
+    </Suspense>
   );
 }
