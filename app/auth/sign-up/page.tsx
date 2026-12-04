@@ -6,6 +6,8 @@ import { createClient } from "@/lib/supabase/server";
 import { loadSensitiveAgreement } from "@/lib/profiles/repository";
 import { accountHref, signupDestination } from "@/lib/auth/journey";
 
+export const metadata = { title: "Create account · ConnectPHL" };
+
 type Query = Promise<{ next?: string | string[] }>;
 async function Signup({ searchParams }: { searchParams: Query }) {
   const query = await searchParams;
@@ -19,7 +21,7 @@ async function Signup({ searchParams }: { searchParams: Query }) {
 export default function Page({ searchParams }: { searchParams: Query }) {
   return (
     <EntryScreen contentId="signup-content">
-      <Suspense fallback={<p className="p-6">Loading account creation…</p>}><Signup searchParams={searchParams} /></Suspense>
+      <Suspense fallback={<p className="sr-only" role="status">Loading account creation…</p>}><Signup searchParams={searchParams} /></Suspense>
     </EntryScreen>
   );
 }

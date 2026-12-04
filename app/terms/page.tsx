@@ -8,8 +8,9 @@ import styles from "@/components/connect/combined-demo.module.css";
 import { IS_MAIN_APP_TERMS_DEMO } from "@/lib/main-app-demo";
 import { ConnectedTerms } from "@/components/connect/connected-mvp";
 import { accountHref } from "@/lib/auth/journey";
+import { publicDiscoveryRobots } from "@/lib/site-metadata";
 
-export const metadata: Metadata = { title: `Terms & Privacy · ConnectPHL${IS_MAIN_APP_TERMS_DEMO ? " preview" : ""}` };
+export const metadata: Metadata = { title: `Terms & Privacy · ConnectPHL${IS_MAIN_APP_TERMS_DEMO ? " preview" : ""}`, robots: publicDiscoveryRobots };
 
 type Query = Promise<{ [key: string]: string | string[] | undefined }>;
 async function TermsContent({ searchParams }: { searchParams: Query }) {
@@ -49,10 +50,10 @@ async function TermsContent({ searchParams }: { searchParams: Query }) {
             <Link href="/planner" className={styles.back}>Use the calendar as a guest</Link>
           </div>
         </main>
-        <footer className={styles.footer}><Link href="/home">Back to home</Link><Link href="/planner">Plan your free time</Link><span>Tech Nova · ConnectPHL</span></footer>
+        <footer className={styles.footer}><Link href="/home">Back to home</Link><Link href="/planner">Plan your free time</Link><span>Built by Tech Nova</span></footer>
       </div>
     </div>
   );
 }
 
-export default function TermsPage({ searchParams }: { searchParams: Query }) { return <Suspense fallback={<p className="p-6">Loading the draft agreement…</p>}><TermsContent searchParams={searchParams} /></Suspense>; }
+export default function TermsPage({ searchParams }: { searchParams: Query }) { return <Suspense fallback={<p className="p-6" role="status">Loading the agreement…</p>}><TermsContent searchParams={searchParams} /></Suspense>; }

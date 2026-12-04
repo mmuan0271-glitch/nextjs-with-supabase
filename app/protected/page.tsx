@@ -6,6 +6,8 @@ import { FetchDataSteps } from "@/components/tutorial/fetch-data-steps";
 import { Suspense } from "react";
 import { IS_MAIN_APP_TERMS_DEMO } from "@/lib/main-app-demo";
 
+export const metadata = { title: "Your account · ConnectPHL" };
+
 async function UserDetails() {
   const supabase = await createClient();
   const { data, error } = await supabase.auth.getClaims();

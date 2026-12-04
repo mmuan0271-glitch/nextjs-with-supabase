@@ -10,6 +10,8 @@ import {ConnectedGroups} from "@/components/connect/connected-mvp";
 
 import {StudyGroupStarters} from "@/components/connect/study-group-starters";
 
+export const metadata = { title: "Study groups · ConnectPHL" };
+
 async function Groups(){
  if(!IS_MAIN_APP_TERMS_DEMO)return <ConnectedGroups />;
  const actor=await getDemoProfile(),workspace=await loadDemoWorkspace();
@@ -21,4 +23,4 @@ async function Groups(){
   <StudyGroupStarters/>
  </StudyFrame>;
 }
-export default function Page(){return <Suspense fallback={<p className="p-6">Loading sample study groups…</p>}><Groups /></Suspense>;}
+export default function Page(){return <Suspense fallback={<p className="p-6" role="status">Loading study groups…</p>}><Groups /></Suspense>;}

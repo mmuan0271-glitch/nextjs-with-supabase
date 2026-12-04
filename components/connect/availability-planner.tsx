@@ -1,17 +1,19 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, ArrowUpRight, CalendarDays, Check, Clock3, RotateCcw } from "lucide-react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { ArrowLeft, ArrowUpRight, Check, Clock3, RotateCcw } from "lucide-react";
 import { BrandLogo } from "./entry-layout";
 import { AVAILABILITY_STORAGE_KEY, DAYS, HOURS, dayRanges, formatHour, readSavedAvailability, serializeAvailability, slotId } from "@/lib/availability";
 import styles from "./availability-planner.module.css";
 
-export function AvailabilityPlanner({ homeHref = "/home", profileHref, termsHref, programsHref, homeLabel = "Back to categories", draftSlots, onDraftChange, onProfileOpen, deviceStorage = true }: {
+export function AvailabilityPlanner({ homeHref = "/home", profileHref, termsHref, programsHref, homeLabel = "Back to categories", draftSlots, onDraftChange, onProfileOpen, deviceStorage = true, accountNotice, renderProfileSave }: {
   homeHref?: string; profileHref?: string; termsHref?: string; programsHref?: string; homeLabel?: string;
   draftSlots?: string[]; onDraftChange?: (slots: string[]) => void;
   onProfileOpen?: React.MouseEventHandler<HTMLAnchorElement>;
   deviceStorage?: boolean;
+  accountNotice?: string;
+  renderProfileSave?: (slots: string[]) => ReactNode;
 } = {}) {
   const [slots, setSlots] = useState<string[]>(() => draftSlots ? [...draftSlots] : []);
   const [hasNavigationDraft] = useState(draftSlots !== undefined);
@@ -120,10 +122,10 @@ export function AvailabilityPlanner({ homeHref = "/home", profileHref, termsHref
         <main id="planner-content" tabIndex={-1}>
           <section className={styles.intro}>
             <div>
-              <p className={styles.eyebrow}><CalendarDays size={18} aria-hidden="true" /> Your availability planner</p>
-              <h1>Make room for what’s next.</h1>
-              <p className={styles.description}>Choose the times you’re usually free. Use your weekly plan when exploring programs and activities.</p>
-              <p className={styles.timeZone}><Clock3 size={16} aria-hidden="true" />All times are Philadelphia time · Eastern Time</p>
+              <h1>Plan your week</h1>
+              <p className={styles.description}>Choose the hours you’re usually free.</p>
+              <p className={styles.timeZone}><Clock3 size={16} aria-hidden="true" />Eastern time (Philadelphia)</p>
+              {accountNotice && <p className={styles.description} role="status">{accountNotice}</p>}
             </div>
             <div className={styles.total} aria-live="polite" aria-atomic="true">
               <strong>{slots.length}<span> {slots.length === 1 ? "hour" : "hours"}</span></strong>
@@ -135,7 +137,7 @@ export function AvailabilityPlanner({ homeHref = "/home", profileHref, termsHref
             <section className={styles.calendar} aria-labelledby="choose-times">
               <div className={styles.sectionHeader}>
                 <h2 id="choose-times">When are you free?</h2>
-                <p id="planner-help">Select an hour to add it. Select it again to remove it.</p>
+                <p id="planner-help">Select or clear an hour to change your plan.</p>
               </div>
               <div className={styles.presets} aria-label="Quick additions">
                 <button type="button" disabled={!ready} onClick={() => preset([1, 2, 3, 4, 5], 15, 18)}>Add weekdays, 3–6pm</button>
@@ -181,26 +183,25 @@ export function AvailabilityPlanner({ homeHref = "/home", profileHref, termsHref
             </section>
 
             <aside className={styles.summary} aria-labelledby="week-summary">
-              <p className={styles.eyebrow}>Your week, at a glance</p>
               <h2 id="week-summary">Your free time</h2>
-              {slots.length === 0 ? <p className={styles.empty}>A little time can lead to something great. Select a few hours to start your plan.</p> : <ul className={styles.daySummary}>{DAYS.map(day => {
+              {slots.length === 0 ? <p className={styles.empty}>No hours selected.</p> : <ul className={styles.daySummary}>{DAYS.map(day => {
                 const ranges = dayRanges(slots, day.id);
                 return ranges.length > 0 ? <li key={day.id}><strong>{day.name}</strong><span>{ranges.map(range => `${formatHour(range.start)}–${formatHour(range.end)}`).join(", ")}</span></li> : null;
               })}</ul>}
               {deviceStorage && <div className={styles.storage}>
                 <label><input type="checkbox" checked={remember} disabled={!ready} onChange={event => savePreference(event.target.checked)} /><span>Remember this schedule on this device</span></label>
-                <p>Optional. Anyone using this browser may see a saved plan. Uncheck this to remove the saved copy.</p>
-                {termsHref && <p>Only the calendar schedule is saved on this device. <Link href={`${termsHref}#calendar-privacy`} className={styles.privacyLink}>Read about calendar privacy</Link>.</p>}
-                <p className={styles.saveStatus} role="status">{notice || (remember ? "Saving on this device is on." : onDraftChange ? "This plan stays available while you use ConnectPHL. Reloading clears it." : "This plan is only kept while this page is open.")}</p>
+                <p>Anyone who uses this browser can see a saved plan. Uncheck to remove it.</p>
+                {termsHref && <Link href={termsHref} className={styles.privacyLink}>Terms &amp; Privacy</Link>}
+                <p className={styles.saveStatus} role="status">{notice || (remember ? "Saving on this device is on." : "Saving on this device is off.")}</p>
                 {error && <p className={styles.error} role="alert">{error}</p>}
               </div>}
-              {programsHref && <p className={styles.empty}>{deviceStorage ? "Keep your plan handy while exploring. Save availability with an eligible account to compare program schedules." : "Save your availability below to see schedule matches in program listings."}</p>}
+              {renderProfileSave?.(slots)}
               <Link href={programsHref ?? homeHref} className={styles.explore}>{programsHref ? "Explore programs" : "Explore categories"} <ArrowUpRight size={18} aria-hidden="true" /></Link>
             </aside>
           </div>
           <noscript><p className={styles.error}>Enable JavaScript to choose and save times. You can still <a href={homeHref}>browse categories</a>.</p></noscript>
         </main>
-        <footer className={styles.footer}><span>Free to plan. No account needed.</span>{termsHref && <Link href={termsHref} className={styles.privacyLink}>Terms &amp; Privacy</Link>}<span>Tech Nova · ConnectPHL</span></footer>
+        <footer className={styles.footer}><span>ConnectPHL</span>{!deviceStorage && termsHref && <Link href={termsHref} className={styles.privacyLink}>Terms &amp; Privacy</Link>}<span>Built by Tech Nova</span></footer>
       </div>
     </div>
   );

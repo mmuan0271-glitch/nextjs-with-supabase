@@ -25,13 +25,13 @@ import {ProgramOptions} from "./program-options";
 import {StudyGroupStarters} from "./study-group-starters";
 import {studyGroupStarter} from "@/lib/study-group-starters";
 import {STUDY_RESOURCES,type StudyResource} from "@/lib/study-resources";
-import { programSearchHref, type BrowseCategory, type ProgramSearch } from "@/lib/program-search";
+import type { BrowseCategory, ProgramSearch } from "@/lib/program-search";
 
 export function ConnectedFrame({ children }: { children: ReactNode }) {
   return <div className={styles.page}><div className={styles.frame}>
     <header className={styles.header}><Link href="/home" className={styles.brand} aria-label="ConnectPHL home"><BrandLogo /></Link><nav className={styles.nav} aria-label="Page navigation"><Link href="/home">Home</Link><Link href="/profile">My profile</Link></nav></header>
     <main className={styles.main}>{children}</main>
-    <footer className={styles.footer}><Link href="/terms">Terms &amp; Privacy</Link><Link href="/planner">Plan my week</Link><Link href="/study-groups">Study groups</Link><span>Tech Nova · ConnectPHL</span></footer>
+    <footer className={styles.footer}><Link href="/terms">Terms &amp; Privacy</Link><Link href="/planner">Plan my week</Link><Link href="/study-groups">Study groups</Link><span>Built by Tech Nova</span></footer>
   </div></div>;
 }
 
@@ -42,11 +42,17 @@ function Unavailable({ error }: { error: unknown }) {
   return <ConnectedFrame><h1>We couldn’t load this right now.</h1><p className={styles.error} role="alert">{errorMessage(error)}</p><Link className={styles.link} href="/home">Back to home</Link></ConnectedFrame>;
 }
 function ProfileGate({ signedIn, next }: { signedIn: boolean; next: string }) {
-  return <ConnectedFrame><h1>{signedIn ? "Set up your Smart Profile." : "Your next step starts here."}</h1><p className={styles.intro}>A private Smart Profile is needed to create or join study groups. Browsing Education, Opportunities, and Activities stays free.</p><div className={styles.actions}>
-    <Link className={styles.button} href={signedIn ? profileHref(next, true) : accountHref("login", profileHref(next))}>{signedIn ? "Review Smart Profile" : "Sign in"}</Link>
-    {!signedIn && <Link className={styles.link} href={accountHref("sign-up", profileHref(next))}>Create account</Link>}
-    <Link className={styles.link} href="/programs?category=education">Browse programs as a guest</Link>
-  </div></ConnectedFrame>;
+  return (
+    <ConnectedFrame>
+      <h1>Study groups</h1>
+      <p className={styles.intro}>{signedIn ? "Review your Smart Profile to see groups for your grade." : "Sign in and set up your Smart Profile to find or start a group."}</p>
+      <div className={styles.actions}>
+        <Link className={styles.button} href={signedIn ? profileHref(next, true) : accountHref("login", profileHref(next))}>{signedIn ? "Review Smart Profile" : "Sign in"}</Link>
+        {!signedIn && <Link className={styles.link} href={accountHref("sign-up", profileHref(next))}>Create account</Link>}
+        <Link className={styles.link} href="/programs?category=education">{signedIn ? "Browse Education programs" : "Browse programs as a guest"}</Link>
+      </div>
+    </ConnectedFrame>
+  );
 }
 
 function ProfileScreen({ title, intro, children }: { title: string; intro?: string; children: ReactNode }) {
@@ -195,24 +201,39 @@ function SafeExternalLink({ href, children }: { href: string; children: ReactNod
   catch { return null; }
   return <a className={styles.link} href={href} target="_blank" rel="noopener noreferrer">{children}</a>;
 }
-function ProgramFacts({ program: p }: { program: ProgramRecord }) {
-  return <><dl className={styles.list}><div><dt>Cost</dt><dd>{p.cost_kind === "free" ? "Free" : `$${p.cost_amount}`} · {p.cost_details}</dd></div>
-    <div><dt>Age</dt><dd>{p.minimum_age === 0 && p.maximum_age === null ? "No minimum listed for public materials" : `${p.minimum_age}${p.maximum_age === null ? "+" : `–${p.maximum_age}`}`}</dd></div>
-    <div><dt>Grade</dt><dd>{p.minimum_grade ?? "Any"}{p.maximum_grade === null ? "" : `–${p.maximum_grade}`}</dd></div>
-    {p.minimum_gpa !== null && <div><dt>Minimum GPA</dt><dd>{p.minimum_gpa}</dd></div>}
-    <div><dt>Deadline</dt><dd>{date(p.application_deadline)}</dd></div>
+function ProgramFacts({ program: p, compact = false }: { program: ProgramRecord; compact?: boolean }) {
+  const cost = p.cost_kind === "free" ? "Free" : p.cost_amount === null ? "Check with provider" : `$${p.cost_amount}`;
+  return <><dl className={styles.list}><div><dt>Cost</dt><dd>{cost}{!compact && ` · ${p.cost_details}`}</dd></div>
+    <div><dt>Age</dt><dd>{p.minimum_age === 0 && p.maximum_age === null ? "No minimum listed" : `${p.minimum_age}${p.maximum_age === null ? "+" : `–${p.maximum_age}`}`}</dd></div>
+    {!compact && <>
+      <div><dt>Grade</dt><dd>{p.minimum_grade ?? "Any"}{p.maximum_grade === null ? "" : `–${p.maximum_grade}`}</dd></div>
+      {p.minimum_gpa !== null && <div><dt>Minimum GPA</dt><dd>{p.minimum_gpa}</dd></div>}
+      <div><dt>Deadline</dt><dd>{date(p.application_deadline)}</dd></div>
+    </>}
     <div><dt>Location</dt><dd>{p.delivery_mode.replaceAll("_", " ")}{p.venue_name ? ` · ${p.venue_name}` : ""}{p.venue_zip_code ? ` · ${p.venue_zip_code}` : ""}</dd></div>
   </dl>{p.residency_warning && <p className={styles.error} role="note"><strong>Residency restriction:</strong> {p.residency_warning}</p>}
   {p.schedule_match !== null && <p className={styles.note}>{p.schedule_match ? "Fits your saved availability." : "Some sessions fall outside your saved availability."}</p>}</>;
 }
 
-function StudyResourceCard({resource}:{resource:StudyResource}){
-  return <article className={styles.card}><span className={styles.badge}>External study resource</span><h3>{resource.title}</h3><p>{resource.provider}</p><p>{resource.summary}</p><p className={styles.note}>Check the provider’s current requirements and any fees. This link does not enroll you, transfer your Smart Profile, or guarantee an award or place.</p><SafeExternalLink href={resource.url}>Visit {resource.provider}</SafeExternalLink></article>;
+function StudyResourceCard({resource}: {resource: StudyResource}) {
+  const detailsHref = `/programs/${resource.id}`;
+  return <article className={styles.card}>
+    <span className={styles.badge}>{resource.local ? "Philadelphia" : "Online resource"}</span>
+    <h3><Link href={detailsHref}>{resource.title}</Link></h3>
+    <p>{resource.provider}</p><p>{resource.summary}</p>
+    <dl className={styles.list}>
+      <div><dt>Cost</dt><dd>{resource.local?.cost ?? "Check with provider"}</dd></div>
+      <div><dt>Eligibility</dt><dd>{resource.local?.eligibility ?? "Check with provider"}</dd></div>
+      <div><dt>Location</dt><dd>{resource.local?.location ?? "Online"}</dd></div>
+    </dl>
+    <Link className={styles.link} href={detailsHref} aria-label={`View details for ${resource.title}`}>View details</Link>
+  </article>;
 }
 
 export async function ConnectedPrograms({ category, id, search }: { category: BrowseCategory; id?: string; search?: ProgramSearch }) {
   if (id && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) notFound();
-  let programs: ProgramRecord[];
+  let programs: ProgramRecord[] = [];
+  let catalogUnavailable = false;
   let actor: { id: string } | null = null;
   let canReport = false;
   let interests:string[]=[];
@@ -225,24 +246,26 @@ export async function ConnectedPrograms({ category, id, search }: { category: Br
       canReport = (await accountAccess(client)).canUseProfile;
       if(canReport&&!id)interests=(await loadSmartProfile(client)).preferences.interestIds;
     }
-  } catch (error) { return <Unavailable error={error} />; }
+  } catch (error) {
+    if (id) return <Unavailable error={error} />;
+    catalogUnavailable = !programs.length;
+  }
   if (id && !programs.length) notFound();
   const selected = id ? programs[0].category_id : category;
   // General public study links are reviewed with the app code. Program
   // enrollment records still come from Supabase and its eligibility predicate.
   const resources=id?[]:STUDY_RESOURCES.filter(resource=>(selected === "all" || resource.category===selected)&&!programs.some(program=>program.application_url===resource.url));
   const selectedLabel = selected === "all" ? "All categories" : CATEGORY_LABELS[selected];
-  const resultsHref = programSearchHref(selected, search ?? {query: "", match: "all"});
   return <ConnectedFrame>{selected !== "all" && <RememberCategory category={selected} />}<h1>{id ? programs[0].title : "Find your next step."}</h1>
     <p className={styles.intro}>Explore Education, Opportunities, and Activities. Basic discovery is free and doesn’t require an account.</p>
     {id ? <Link className={styles.link} href={`/programs?category=${selected}`}>Back to {selectedLabel}</Link> : <ProgramTabs key={selected} category={selected} />}
-    {!id && <><h2>{selectedLabel}</h2><p>{programs.length} program {programs.length===1?"listing":"listings"} · {resources.length} additional study {resources.length===1?"resource":"resources"}</p></>}
-    {!programs.length && <section className={styles.card}><h2>No published programs match yet.</h2><p>Study resources below are still available. Try another category or check back as reviewed programs are added.</p><Link className={styles.link} href={profileHref(resultsHref)}>Review your matching profile</Link></section>}
-    <ProgramOptions key={`${id ?? selected}:${search?.query ?? ""}:${search?.match ?? "all"}`} controls={!id} category={selected} initialSearch={search} items={[...programs.map(p => ({id:p.program_id,searchText:`${p.title} ${p.summary} ${p.organization_name} ${p.program_type}`,interestCount:Number(p.matching_interest_count),scheduleMatch:p.schedule_match,card:<article className={styles.card} key={p.program_id}>
-      {!id && <h3><Link href={`/programs/${p.program_id}`}>{p.title}</Link></h3>}<p>{p.organization_name} · {p.program_type.replaceAll("_", " ")}</p><p>{p.summary}</p><ProgramFacts program={p} />
+    {!id && <h2>{selectedLabel}</h2>}
+    {catalogUnavailable && <p className={styles.note}>Some listings are temporarily unavailable. The public resources below are still available.</p>}
+    <ProgramOptions key={`${id ?? selected}:${search?.query ?? ""}:${search?.match ?? "all"}`} controls={!id} category={selected} initialSearch={search} items={[...resources.map(resource=>({id:resource.id,searchText:`${resource.title} ${resource.provider} ${resource.summary} ${resource.local?.kind ?? ""} ${resource.keywords?.join(" ") ?? ""}`,interestCount:resource.interests.filter(id=>interests.includes(id)).length,scheduleMatch:null,card:<StudyResourceCard resource={resource}/>})),...programs.map(p => ({id:p.program_id,searchText:`${p.title} ${p.summary} ${p.organization_name} ${p.program_type}`,interestCount:Number(p.matching_interest_count),scheduleMatch:p.schedule_match,card:<article className={styles.card} key={p.program_id}>
+      {!id && <h3><Link href={`/programs/${p.program_id}`}>{p.title}</Link></h3>}<p>{p.organization_name} · {p.program_type.replaceAll("_", " ")}</p><p>{id ? p.summary : p.summary.split(/(?<=\.)\s+/u)[0]}</p><ProgramFacts program={p} compact={!id} />
       {id ? <><SafeExternalLink href={p.source_url}>Read provider information</SafeExternalLink>{p.application_url && <SafeExternalLink href={p.application_url}>Visit program website</SafeExternalLink>}
         {canReport && actor ? <Report action={reportAction.bind(null, actor.id, { programId: p.program_id })} /> : <p><Link className={styles.link} href={profileHref(`/programs/${p.program_id}`)}>Set up your profile</Link> to report a concern.</p>}</> : <Link className={styles.link} href={`/programs/${p.program_id}`}>View details</Link>}
-    </article>})),...resources.map(resource=>({id:resource.id,searchText:`${resource.title} ${resource.provider} ${resource.summary}`,interestCount:resource.interests.filter(id=>interests.includes(id)).length,scheduleMatch:null,card:<StudyResourceCard resource={resource}/>}))]}/>
+    </article>}))]}/>
     {selected === "education" && <Link className={styles.link} href="/study-groups">Learn together in a study group</Link>}
     {selected === "education"&&!id&&<StudyGroupStarters/>}
   </ConnectedFrame>;
@@ -261,7 +284,8 @@ export async function ConnectedGroups({ id, create = false,starterId }: { id?: s
   const next = create ? `/study-groups/new${starter?`?template=${starter.id}`:""}` : id ? `/study-groups/${id}` : "/study-groups";
   try {
     const client = await createClient();
-    const { data } = await client.auth.getUser();
+    const { data, error } = await client.auth.getUser();
+    if (error && error.name !== "AuthSessionMissingError") throw error;
     if (!data.user) return <ProfileGate signedIn={false} next={next} />;
     state = await loadSmartProfile(client);
     const access = await accountAccess(client);
@@ -270,17 +294,25 @@ export async function ConnectedGroups({ id, create = false,starterId }: { id?: s
     if ((!access.canUseProfile && !access.isStaff) || (create && (!state.profile || !access.canUseProfile))) return <ProfileGate signedIn next={next} />;
     groups = await groupSummaries(client, id);
     details = id ? await studyGroupDetails(client, id) : null;
-  } catch (error) { return <Unavailable error={error} />; }
+  } catch {
+    return <ConnectedFrame><h1>Study groups</h1><p className={styles.note} role="status">Study groups are temporarily unavailable. Please try again later.</p><Link className={styles.link} href="/programs?category=education">Browse Education programs</Link></ConnectedFrame>;
+  }
   if (id && !groups.length) notFound();
   const userId = state.userId;
   if (create) return <ConnectedFrame><Link className={styles.link} href="/study-groups">Back to study groups</Link><h1>Create a study group.</h1><ConnectedForm action={createGroupAction.bind(null, userId)} label="Create study group"><ConnectedGroupFields grade={state.profile!.gradeLevel} starterId={starter?.id}/></ConnectedForm></ConnectedFrame>;
-  return <ConnectedFrame><h1>{id ? groups[0].title : "Learn better, together."}</h1><p className={styles.intro}>Find a study group that fits your grade and subject. Meeting details are limited to approved access.</p>
-    <nav className={styles.actions}><Link className={styles.link} href="/study-groups">All study groups</Link><Link className={styles.button} href="/study-groups/new">Create a study group</Link></nav>
-    {!groups.length && <p className={styles.note}>No study groups match your profile yet. Choose a topic below to start one for moderator review.</p>}
-    {!id&&<StudyGroupStarters interests={state.preferences.interestIds}/>}
+  return <ConnectedFrame><h1>{id ? groups[0].title : "Study groups"}</h1>
+    {id ? (
+      <Link className={styles.link} href="/study-groups">Back to study groups</Link>
+    ) : (
+      <>
+        <p className={styles.intro}>{groups.length ? `${groups.length} ${groups.length === 1 ? "group" : "groups"} you can view.` : "No groups are available to you yet."}</p>
+        <div className={styles.actions}>{canParticipate && <Link className={styles.button} href="/study-groups/new">Create a study group</Link>}</div>
+      </>
+    )}
     <div className={styles.grid}>{groups.map(g => <article className={styles.card} key={g.id}>
-      <span className={styles.badge}>{g.moderation_status} · {g.status}</span>{!id && <h2><Link href={`/study-groups/${g.id}`}>{g.title}</Link></h2>}
-      <p>{g.subject} · Grades {g.grade_min}–{g.grade_max}</p><p>{g.description}</p><p>{date(g.meeting_at)} · {g.duration_minutes} minutes</p><p>{g.delivery_mode.replaceAll("_", " ")} · {g.member_count}/{g.max_members} members</p>
+      <span className={styles.badge}>{g.moderation_status === "pending" ? "Awaiting approval" : g.moderation_status === "hidden" ? "Hidden" : g.status === "closed" || Date.parse(g.meeting_at) <= Date.now() ? "Closed" : g.member_count >= g.max_members ? "Full" : "Open"}</span>
+      {!id && <h2>{g.title}</h2>}
+      <p>{g.subject} · Grades {g.grade_min}–{g.grade_max}</p>{id && g.description && <p>{g.description}</p>}<p>{date(g.meeting_at)} · {g.duration_minutes} minutes</p><p>{g.delivery_mode.replaceAll("_", " ")} · {g.member_count}/{g.max_members} members</p>
       {!id ? <Link className={styles.link} href={`/study-groups/${g.id}`}>View study group</Link> : <>
         {g.membership_status === "active" ? <><p className={styles.success}>{g.is_owner ? "You own this study group." : "You’re a member of this group."}</p>
           {g.is_owner && g.status === "open" ? <ConnectedForm action={groupAction.bind(null, userId, g.id, "close")} label="Close study group" /> : <ConnectedForm action={groupAction.bind(null, userId, g.id, "leave")} label="Leave study group" />}</>
@@ -296,6 +328,7 @@ export async function ConnectedGroups({ id, create = false,starterId }: { id?: s
         {canParticipate && <Report action={reportAction.bind(null, userId, { groupId: g.id })} />}
       </>}
     </article>)}</div>
+    {!id && canParticipate && <StudyGroupStarters interests={state.preferences.interestIds} />}
   </ConnectedFrame>;
 }
 
@@ -326,11 +359,14 @@ export async function ConnectedTerms() {
 export async function ConnectedPlanner() {
   try {
     const client = await createClient();
-    const { data } = await client.auth.getUser();
-    if (!data.user) return <ConnectedPlannerForm initialSlots={[]} />;
+    const { data, error } = await client.auth.getUser();
+    if (error && error.name !== "AuthSessionMissingError") throw error;
+    if (!data.user) return <ConnectedPlannerForm />;
     const access = await accountAccess(client);
-    if (!access.canUseProfile) return <ConnectedPlannerForm key={data.user.id} initialSlots={[]} />;
+    if (!access.canUseProfile) return <ConnectedPlannerForm key={`${data.user.id}:device`} accountNotice="Set up your Smart Profile to save hours to your account. You can still keep a schedule on this device." />;
     const slots = await loadAvailability(client);
-    return <ConnectedPlannerForm key={data.user.id} initialSlots={slots} saveAction={saveAvailabilityAction.bind(null, data.user.id)} />;
-  } catch (error) { return <ConnectedFrame><p className={styles.note}>{errorMessage(error)} You can still plan on this device.</p><ConnectedPlannerForm initialSlots={[]} /></ConnectedFrame>; }
+    return <ConnectedPlannerForm key={`${data.user.id}:profile`} initialSlots={slots} saveAction={saveAvailabilityAction.bind(null, data.user.id)} />;
+  } catch {
+    return <ConnectedPlannerForm accountNotice="Saving to your account is temporarily unavailable. You can still plan on this device." />;
+  }
 }

@@ -8,6 +8,9 @@ import {profileHref} from "@/lib/journey";
 import {IS_MAIN_APP_TERMS_DEMO} from "@/lib/main-app-demo";
 import {ConnectedGroups} from "@/components/connect/connected-mvp";
 import {studyGroupStarter} from "@/lib/study-group-starters";
+
+export const metadata = { title: "Create a study group · ConnectPHL" };
+
 type Query=Promise<{[key:string]:string|string[]|undefined}>;
 async function NewGroup({searchParams}:{searchParams:Query}){
  const query=await searchParams,starter=studyGroupStarter(query.template);

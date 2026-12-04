@@ -3,6 +3,8 @@ import { AccountChoices, SignInEntry } from "@/components/connect/sign-in-entry"
 import { Suspense } from "react";
 import { accountHref, signInDestination } from "@/lib/auth/journey";
 
+export const metadata = { title: "Sign in · ConnectPHL" };
+
 type LoginQuery = Promise<{ next?: string | string[]; view?: string | string[] }>;
 
 async function Login({ searchParams }: { searchParams: LoginQuery }) {
@@ -29,7 +31,7 @@ async function Login({ searchParams }: { searchParams: LoginQuery }) {
 
 export default function Page({ searchParams }: { searchParams: LoginQuery }) {
   return (
-    <Suspense fallback={<p className="p-6" role="status">Loading account options…</p>}>
+    <Suspense fallback={<p className="sr-only" role="status">Loading sign-in options…</p>}>
       <Login searchParams={searchParams} />
     </Suspense>
   );

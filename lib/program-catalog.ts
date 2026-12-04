@@ -24,6 +24,9 @@ export type SampleProgram = {
   deadline: string;
   application: string;
   resourceUrl?:string;
+  resourceEligibility?:string;
+  local?:boolean;
+  keywords?:string[];
   interestIds?:string[];
   sampleSlots?:string[];
   minimumGpa?:number;
@@ -36,11 +39,37 @@ export const PROGRAM_CATEGORIES: {id: ProgramCategory; label: string; descriptio
   {id: "activities", label: "Activities", description: "Make room for the things you enjoy."},
 ];
 
+const PUBLIC_RESOURCES: SampleProgram[] = STUDY_RESOURCES.map(resource => ({
+  id: resource.id,
+  category: resource.category,
+  title: resource.title,
+  organization: resource.provider,
+  type: resource.local?.kind ?? "Online resource",
+  summary: resource.summary,
+  description: resource.details ?? resource.summary,
+  minimumAge: 0,
+  maximumAge: 120,
+  minimumGrade: 1,
+  maximumGrade: 12,
+  eligibleZips: [],
+  cost: resource.local?.cost ?? "Check with provider",
+  delivery: resource.local ? "See provider" : "Online",
+  location: resource.local?.location ?? "Online",
+  schedule: resource.local ? "Check the provider’s current schedule" : "Explore at your own pace",
+  deadline: "Check with provider",
+  application: "Visit the provider to confirm current eligibility, fees, and dates. ConnectPHL does not share your Smart Profile with the provider.",
+  resourceUrl: resource.url,
+  resourceEligibility: resource.local?.eligibility ?? "Check with provider",
+  local: !!resource.local,
+  keywords: resource.keywords,
+  interestIds: resource.interests,
+}));
+
 // Fictional fixtures for the isolated preview. They are never described as
 // verified providers and have no real application links. Keep them server-only:
 // restricted program metadata must not be included in the browser bundle.
 const SAMPLE_PROGRAMS: SampleProgram[] = [
-  ...STUDY_RESOURCES.map(resource=>({id:resource.id,category:resource.category,title:resource.title,organization:resource.provider,type:"Study resource",summary:resource.summary,description:resource.summary,minimumAge:0,maximumAge:120,minimumGrade:1,maximumGrade:12,eligibleZips:[],cost:"Open the provider for current access and account requirements",delivery:"Online",location:"Provider website",schedule:"Self-paced resource; no session times listed",deadline:"No application deadline listed",application:"This link opens an external study resource. It does not submit an application, enroll you, transfer your Smart Profile, or guarantee admission or funding.",resourceUrl:resource.url,interestIds:resource.interests})),
+  ...PUBLIC_RESOURCES,
   {
     id: "sample-neighborhood-tutoring", category: "education", title: "Neighborhood tutoring circle",interestIds:["academic-support","stem"],sampleSlots:["2:16","4:16"],
     organization: "Sample Learning Collective", type: "Tutoring",
@@ -147,4 +176,9 @@ export function getVisiblePrograms(category: ProgramCategory, profile?: Eligibil
 export function findVisibleProgram(id: string, profile?: EligibilityProfile): VisibleProgram | null {
   const program = SAMPLE_PROGRAMS.find(candidate => candidate.id === id);
   return program && canViewProgram(program, profile) ? visibleProgram(program, profile) : null;
+}
+
+export function findPublicResource(id: string): VisibleProgram | null {
+  const program = PUBLIC_RESOURCES.find(candidate => candidate.id === id);
+  return program ? visibleProgram(program) : null;
 }

@@ -16,6 +16,8 @@ export type HomeListing = {
   summary: string;
   location: string;
   cost: string;
+  eligibility?: string;
+  local?: boolean;
   warning: string | null;
   sample: boolean;
   href: string;
@@ -37,13 +39,13 @@ function publicResources(programs: ProgramRecord[] = []): HomeListing[] {
       category: resource.category,
       title: resource.title,
       summary: resource.summary,
-      location: `Online · ${resource.provider}`,
-      cost: "Check the provider’s current access requirements and any fees.",
+      location: resource.local?.location ?? "Online",
+      cost: resource.local?.cost ?? "Check with provider",
+      eligibility: resource.local?.eligibility,
+      local: !!resource.local,
       warning: null,
       sample: false,
-      // Public resources are provider links, not enrollment records. Connected
-      // detail pages accept UUIDs, so resource IDs must not link to those pages.
-      href: resource.url,
+      href: `/programs/${resource.id}`,
     }));
 }
 
@@ -54,9 +56,10 @@ function connectedListing(program: ProgramRecord): HomeListing {
     id: program.program_id,
     category: program.category_id,
     title: program.title,
-    summary: program.summary,
+    summary: program.summary.split(/(?<=\.)\s+/u)[0],
     location: [program.delivery_mode.replaceAll("_", " "), program.venue_name, program.venue_zip_code].filter(Boolean).join(" · "),
-    cost: `${amount} · ${program.cost_details}`,
+    cost: amount,
+    eligibility: program.minimum_age ? `Ages ${program.minimum_age}${program.maximum_age === null ? "+" : `–${program.maximum_age}`}` : undefined,
     warning: program.residency_warning,
     sample: false,
     href: `/programs/${program.program_id}`,
@@ -81,6 +84,8 @@ export async function loadHomeData(): Promise<HomeData> {
         summary: program.summary,
         location: program.location,
         cost: program.cost,
+        eligibility: program.resourceEligibility ?? `Ages ${program.minimumAge}–${program.maximumAge}`,
+        local: program.local,
         warning: program.residencyWarning,
         sample: !program.resourceUrl,
         href: `/programs/${program.id}`,

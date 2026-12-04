@@ -50,8 +50,7 @@ export function AccountControls() {
   return (
     <nav className={styles.accountControls} aria-label="Account">
       {status === "signed-in" && <Link href="/profile" className={styles.accountLink}>My Smart Profile</Link>}
-      <span className={styles.accountStatus} role="status" aria-live="polite">
-        {status === "checking" && "Checking sign-in…"}
+      <span className={styles.accountStatus} role="status">
         {status === "signed-in" && "Signed in"}
         {status === "unavailable" && "Sign-in status unavailable"}
       </span>

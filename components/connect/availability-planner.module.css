@@ -14,8 +14,7 @@
 .headerNav { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 0 20px; }
 .privacyLink { display: inline-flex; align-items: center; min-height: 32px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 .intro { display: flex; justify-content: space-between; align-items: center; gap: 36px; padding: 42px 0 36px; }
-.eyebrow { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #365663; }
-.intro h1 { margin-top: 14px; font-family: var(--font-adlam), sans-serif; font-size: clamp(34px, 4.6vw, 56px); line-height: 1.13; letter-spacing: -.045em; }
+.intro h1 { font-family: var(--font-adlam), sans-serif; font-size: clamp(34px, 4.6vw, 56px); line-height: 1.13; letter-spacing: -.045em; }
 .description { max-width: 570px; margin-top: 16px; font-size: 16px; color: #365663; line-height: 1.7; }
 .timeZone { display: flex; align-items: center; gap: 7px; margin-top: 16px; font-size: 12px; color: #365663; line-height: 1.5; }
 .timeZone svg { flex-shrink: 0; }
@@ -51,8 +50,6 @@
 .legend { display: flex; align-items: center; gap: 8px; }
 .legend span { width: 14px; height: 14px; border-radius: 4px; background: #0d625f; }
 .summary { padding: 24px; border-top: 4px solid #91beb0; }
-.summary .eyebrow { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; }
-.summary h2 { margin-top: 10px; }
 .empty { margin-top: 18px; font-size: 14px; line-height: 1.7; color: #365663; }
 .daySummary { display: grid; gap: 14px; margin-top: 24px; list-style: none; }
 .daySummary li { display: grid; gap: 4px; padding: 10px 12px; border-radius: 12px; background: #edf5ef; font-size: 13px; line-height: 1.6; }
@@ -61,6 +58,7 @@
 .storage label { display: flex; align-items: start; gap: 10px; padding-block: 6px; min-height: 44px; font-size: 13px; font-weight: 600; line-height: 1.6; cursor: pointer; }
 .storage input { flex-shrink: 0; width: 18px; height: 18px; margin-top: 2px; accent-color: #0d625f; }
 .storage p { margin-top: 10px; font-size: 12px; line-height: 1.6; color: #365663; }
+.storage > a { font-size: 12px; }
 .storage .saveStatus { font-weight: 600; }
 .storage .error, .error { color: #8b2920; background: #fff1ec; padding: 12px; border-radius: 10px; font-size: 13px; line-height: 1.6; }
 .explore { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 48px; margin-top: 24px; padding: 12px 16px; border-radius: 999px; background: #073b47; color: white; font-size: 14px; font-weight: 600; }

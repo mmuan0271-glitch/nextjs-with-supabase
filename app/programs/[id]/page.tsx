@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { ProgramDetail, ProgramFrame } from "@/components/connect/program-browser";
-import { findVisibleProgram } from "@/lib/program-catalog";
+import { findPublicResource, findVisibleProgram } from "@/lib/program-catalog";
 import { getDemoEligibilityProfile } from "@/lib/demo-profile";
 import { IS_MAIN_APP_TERMS_DEMO } from "@/lib/main-app-demo";
 import { ConnectedPrograms } from "@/components/connect/connected-mvp";
@@ -12,7 +12,11 @@ export const metadata: Metadata = {title: `Program details · ConnectPHL${IS_MAI
 
 async function VisibleProgramDetail({params}: {params: Promise<{id: string}>}) {
   const {id} = await params;
-  if (!IS_MAIN_APP_TERMS_DEMO) return <ConnectedPrograms category="education" id={id} />;
+  if (!IS_MAIN_APP_TERMS_DEMO) {
+    const resource = findPublicResource(id);
+    if (resource) return <ProgramFrame title="Program details"><ProgramDetail program={resource} /></ProgramFrame>;
+    return <ConnectedPrograms category="education" id={id} />;
+  }
   const profile = await getDemoEligibilityProfile();
   const program = findVisibleProgram(id, profile);
   if (!program) notFound();

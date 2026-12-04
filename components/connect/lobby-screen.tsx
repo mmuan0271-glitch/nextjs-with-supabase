@@ -80,7 +80,7 @@ export function StudentLobby({ data }: { data: HomeData }) {
 
   const featured = categories.flatMap(category => {
     const options = data.listings.filter(item => item.category === category.id);
-    const item = options.find(option => option.sample) ?? options[0];
+    const item = options.find(option => option.local) ?? options.find(option => !option.sample) ?? options[0];
     return item ? [item] : [];
   });
 
@@ -98,7 +98,7 @@ export function StudentLobby({ data }: { data: HomeData }) {
         <h3>{item.title}</h3><p className={styles.location}><MapPin size={17} aria-hidden="true" />{item.location}</p>
         <p className={styles.summary}>{item.summary}</p>
         {item.warning && <p className={styles.warning}>{item.warning}</p>}
-        <p className={styles.cost}>{item.cost}</p>
+        <p className={styles.cost}>{[item.cost, item.eligibility].filter(Boolean).join(" · ")}</p>
         {external ? <a href={item.href} target="_blank" rel="noopener noreferrer" className={styles.detail}>Visit resource <ChevronRight size={18} aria-hidden="true" /></a>
           : <Link href={item.href} className={styles.detail} aria-label={`View details for ${item.title}`}>View Details <ChevronRight size={18} aria-hidden="true" /></Link>}
       </div>
@@ -133,7 +133,7 @@ export function StudentLobby({ data }: { data: HomeData }) {
         <div className={styles.heroCopy}>
         <p className={styles.date}><MapPin size={15} aria-hidden="true" />Philadelphia{date && <span> · {date}</span>}</p>
         <h1 id="student-welcome">{signedIn ? <>Welcome back, <span>Student!</span></> : <>Welcome to <span>ConnectPHL!</span></>}</h1>
-        <p className={styles.introduction}>Find tutoring, opportunities, and things to do in Philadelphia.</p>
+        <p className={styles.introduction}>Find tutoring, internships, and activities for Philadelphia students.</p>
         <form action="/programs" method="get" role="search" className={styles.searchForm}>
           <div className={styles.searchRow}><div className={styles.searchBox}><Search size={22} aria-hidden="true" /><label className="sr-only" htmlFor="home-search">Search programs and opportunities</label><input id="home-search" type="search" name="q" maxLength={100} placeholder="Tutoring, scholarships, music…" /><button type="submit">Search</button></div>
             <details className={styles.filters} data-lobby-menu onKeyDown={closeMenu}><summary><SlidersHorizontal size={20} aria-hidden="true" />Filters</summary>
@@ -141,9 +141,9 @@ export function StudentLobby({ data }: { data: HomeData }) {
             </details>
           </div>
         </form>
-        {!signedIn && <p className={styles.guest}>Browse freely as a guest. <Link href="/auth/sign-up">Create an account <ArrowUpRight size={14} aria-hidden="true" /></Link></p>}
+        {!signedIn && <p className={styles.guest}>Free to browse. No account needed.</p>}
         </div>
-        <div className={styles.heroArt} aria-hidden="true"><LearningIllustration /></div>
+        <div className={styles.heroArt} aria-hidden="true"><LearningIllustration sizes="(max-width: 760px) 1px, (max-width: 1320px) 35vw, 420px" /></div>
       </section>
       <section id="categories" className={styles.section} aria-labelledby="categories-heading">
         <h2 id="categories-heading">Explore categories</h2>
@@ -162,7 +162,7 @@ export function StudentLobby({ data }: { data: HomeData }) {
         {savedListings.length ? <div className={styles.programGrid}>{savedListings.map(item => card(item, "saved"))}</div> : <div className={styles.empty}><Bookmark size={24} aria-hidden="true" /><div><h3>No saved programs yet</h3><p>Use the bookmark button on a featured card to save it here.</p></div></div>}
       </section>
       <section className={styles.section} aria-labelledby="tools-heading"><h2 id="tools-heading">Student tools</h2><nav className={styles.tools} aria-label="Your ConnectPHL tools"><Link href="/profile"><UserRound aria-hidden="true" /><span><strong>Smart Profile</strong><span>Match programs to your grade and interests.</span></span><ChevronRight aria-hidden="true" /></Link><Link href="/planner"><CalendarDays aria-hidden="true" /><span><strong>My week</strong><span>Save the times you’re free.</span></span><ChevronRight aria-hidden="true" /></Link><Link href="/study-groups"><UsersRound aria-hidden="true" /><span><strong>Study groups</strong><span>Find a group or start one of your own.</span></span><ChevronRight aria-hidden="true" /></Link></nav></section>
-      <footer className={styles.footer}><span>Made for Philadelphia students · Tech Nova</span><Link href="/terms">Terms &amp; Privacy</Link><Link href="/home#categories">Explore categories</Link></footer>
+      <footer className={styles.footer}><span>Built by Tech Nova</span><Link href="/terms">Terms &amp; Privacy</Link><Link href="/home#categories">Explore categories</Link></footer>
     </main>
   </div>;
 }

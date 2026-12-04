@@ -10,6 +10,6 @@ export const metadata: Metadata = {
 };
 
 export default function PlannerPage() {
-  if (!IS_MAIN_APP_TERMS_DEMO) return <Suspense fallback={<p className="p-6">Loading your week…</p>}><ConnectedPlanner /></Suspense>;
+  if (!IS_MAIN_APP_TERMS_DEMO) return <Suspense fallback={<p className="p-6" role="status">Loading your week…</p>}><ConnectedPlanner /></Suspense>;
   return <MainAppDemoPlanner />;
 }

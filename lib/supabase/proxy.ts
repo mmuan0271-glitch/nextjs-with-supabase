@@ -21,10 +21,9 @@ export async function updateSession(request: NextRequest) {
       return NextResponse.json({ error: "This preview does not accept account or database writes." },
         { status: 405, headers: { Allow: "GET, HEAD, OPTIONS" } });
     }
-    if (["/auth/callback", "/auth/confirm", "/auth/update-password"].includes(path)
-      || path === "/protected" || path.startsWith("/protected/")) {
+    if (["/auth/callback", "/auth/confirm", "/auth/update-password", "/protected"].includes(path)) {
       const url = request.nextUrl.clone();
-      url.pathname = path.startsWith("/protected") ? "/home" : "/auth/login";
+      url.pathname = path === "/protected" ? "/home" : "/auth/login";
       url.search = "";
       const response = NextResponse.redirect(url);
       response.headers.set("Cache-Control", "no-store");
@@ -33,9 +32,8 @@ export async function updateSession(request: NextRequest) {
     supabaseResponse.headers.set("X-Robots-Tag", "noindex, nofollow");
     return supabaseResponse;
   }
-  // Planning is independent of accounts and never reads or refreshes a session.
-  if (path === "/planner" || path === "/preview/smart-profile" || path === "/preview/connectphl" || path.startsWith("/preview/connectphl/")) return supabaseResponse;
-  const isPublicRoute =
+  const requiresSession = path === "/protected";
+  const refreshesSession = requiresSession ||
     path === "/" ||
     path === "/home" ||
     path === "/programs" || path.startsWith("/programs/") ||
@@ -44,11 +42,16 @@ export async function updateSession(request: NextRequest) {
     path === "/moderation" ||
     path === "/auth" ||
     path.startsWith("/auth/");
+
+  // Unknown paths, previews and other files should reach their own routes or
+  // Next's real 404, without requiring sign-in or connecting to Supabase.
+  if (!refreshesSession) return supabaseResponse;
+
   const config = getSupabaseConfig();
 
   // Guest discovery must also work before Supabase has been configured.
   if (!config) {
-    if (isPublicRoute) return supabaseResponse;
+    if (!requiresSession) return supabaseResponse;
     const url = request.nextUrl.clone();
     url.pathname = "/auth/login";
     url.search = "";
@@ -83,7 +86,7 @@ export async function updateSession(request: NextRequest) {
     signedIn = false;
   }
 
-  if (!signedIn && !isPublicRoute) {
+  if (!signedIn && requiresSession) {
     const url = request.nextUrl.clone();
     url.pathname = "/auth/login";
     url.search = "";

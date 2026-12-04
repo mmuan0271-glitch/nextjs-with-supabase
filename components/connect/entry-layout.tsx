@@ -18,18 +18,20 @@ export function BrandLogo({ className = "" }: { className?: string }) {
 
 export function LearningIllustration({
   className = "",
+  sizes = "(max-width: 480px) 86vw, 350px",
 }: {
   className?: string;
+  sizes?: string;
 }) {
   return (
     <Image
-      src="/connectphl/learning-illustration.png"
+      src="/connectphl/learning-illustration.webp"
       alt=""
-      width={1536}
-      height={1024}
+      width={920}
+      height={613}
       className={`entry-illustration ${className}`}
-      sizes="(max-width: 480px) 86vw, 350px"
-      priority
+      sizes={sizes}
+      fetchPriority="high"
     />
   );
 }
@@ -52,7 +54,7 @@ export function AuthFrame({
           <BrandLogo />
         </Link>
         <LearningIllustration />
-        <p className="account-art-caption">Your city. Your possibilities.</p>
+        <p className="account-art-caption">Tutoring, internships, and activities for Philadelphia students.</p>
       </div>
       <div className="account-content">
         {showBackLink && (
@@ -85,7 +87,7 @@ export function EntryScreen({
         {children}
       </main>
       <footer className="entry-footer">
-        <span>Tech Nova · ConnectPHL</span>
+        <span>Built by Tech Nova</span>
       </footer>
     </div>
   );

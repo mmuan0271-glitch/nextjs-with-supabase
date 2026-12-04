@@ -1,6 +1,9 @@
 import Link from "next/link";
 import {IS_MAIN_APP_TERMS_DEMO} from "@/lib/main-app-demo";
 import {notFound} from "next/navigation";
+
+export const metadata = { title: "Updates preview · ConnectPHL" };
+
 export default function Page(){
  if(!IS_MAIN_APP_TERMS_DEMO)notFound();
  const links=[

@@ -3,17 +3,14 @@ import { ADLaM_Display, Geist, Righteous, Roboto } from "next/font/google";
 import { ThemeProvider } from "next-themes";
 import { MainAppDemoProvider } from "@/components/connect/main-app-demo";
 import { JourneyShell } from "@/components/connect/journey-navigation";
+import { siteOrigin } from "@/lib/site-metadata";
 import "./globals.css";
 
-const defaultUrl = process.env.VERCEL_URL
-  ? `https://${process.env.VERCEL_URL}`
-  : "http://localhost:3000";
-
 export const metadata: Metadata = {
-  metadataBase: new URL(defaultUrl),
-  title: "ConnectPHL · Your city. Your possibilities.",
+  metadataBase: new URL(siteOrigin),
+  title: "ConnectPHL · Programs for Philadelphia students",
   description:
-    "Your next step starts here. Explore learning, opportunities, and activities with ConnectPHL.",
+    "Find tutoring, internships, and activities for Philadelphia students. Browse ConnectPHL for free.",
   robots: { index: false, follow: false },
 };
 

@@ -11,6 +11,8 @@ import {profileHref} from "@/lib/journey";
 import {IS_MAIN_APP_TERMS_DEMO} from "@/lib/main-app-demo";
 import {ConnectedGroups} from "@/components/connect/connected-mvp";
 
+export const metadata = { title: "Study group details · ConnectPHL" };
+
 async function Group({params}:{params:Promise<{id:string}>}){
  if(!IS_MAIN_APP_TERMS_DEMO)return <ConnectedGroups id={(await params).id} />;
  const {id}=await params,actor=await getDemoProfile(),workspace=await loadDemoWorkspace();

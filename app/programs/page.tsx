@@ -7,8 +7,9 @@ import { IS_MAIN_APP_TERMS_DEMO } from "@/lib/main-app-demo";
 import { ConnectedPrograms } from "@/components/connect/connected-mvp";
 import {getDemoPreferences} from "@/lib/demo-preferences";
 import { programSearch } from "@/lib/program-search";
+import { publicDiscoveryRobots } from "@/lib/site-metadata";
 
-export const metadata: Metadata = {title: `Explore programs · ConnectPHL${IS_MAIN_APP_TERMS_DEMO ? " preview" : ""}`};
+export const metadata: Metadata = {title: `Explore programs · ConnectPHL${IS_MAIN_APP_TERMS_DEMO ? " preview" : ""}`, robots: publicDiscoveryRobots};
 
 type SearchParams = Promise<{[key: string]: string | string[] | undefined}>;
 

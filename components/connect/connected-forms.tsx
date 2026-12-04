@@ -98,11 +98,27 @@ export function ConnectedGroupFields({ grade,starterId }: { grade: number;starte
   </>;
 }
 
-export function ConnectedPlannerForm({ initialSlots, saveAction }: { initialSlots: string[]; saveAction?: ConnectedAction }) {
-  const [slots, setSlots] = useState(initialSlots);
+export function ConnectedPlannerForm({ initialSlots = [], saveAction, accountNotice }: {
+  initialSlots?: string[];
+  saveAction?: ConnectedAction;
+  accountNotice?: string;
+}) {
   const { category } = useJourney();
-  return <>
-    <AvailabilityPlanner termsHref="/terms" profileHref="/profile?next=%2Fplanner" programsHref={`/programs?category=${category}`} draftSlots={initialSlots} onDraftChange={setSlots} deviceStorage={!saveAction} />
-    {saveAction && <div className="mx-auto max-w-3xl px-6 pb-8"><ConnectedForm action={saveAction} label="Save availability to my profile"><input type="hidden" name="slots" value={JSON.stringify(slots)} /><p className={styles.note}>Save these times to your private profile to match program schedules. Clearing the grid and saving removes your saved availability.</p></ConnectedForm></div>}
-  </>;
+  return (
+    <AvailabilityPlanner
+      termsHref="/terms"
+      profileHref="/profile?next=%2Fplanner"
+      programsHref={`/programs?category=${category}`}
+      homeLabel="Back to home"
+      draftSlots={saveAction ? initialSlots : undefined}
+      deviceStorage={!saveAction}
+      accountNotice={accountNotice}
+      renderProfileSave={saveAction && (slots => (
+        <ConnectedForm action={saveAction} label="Save availability to my profile">
+          <input type="hidden" name="slots" value={JSON.stringify(slots)} />
+          <p className={styles.note}>Use your saved hours to find programs that fit your schedule.</p>
+        </ConnectedForm>
+      ))}
+    />
+  );
 }

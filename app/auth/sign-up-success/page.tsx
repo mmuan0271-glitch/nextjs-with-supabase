@@ -5,6 +5,8 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { accountHref, signupDestination } from "@/lib/auth/journey";
 
+export const metadata = { title: "Confirm your account · ConnectPHL" };
+
 type Query = Promise<{ next?: string | string[] }>;
 async function Success({ searchParams }: { searchParams: Query }) {
   const query = await searchParams;
