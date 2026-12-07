@@ -27,6 +27,23 @@
   box-shadow: 0 0 0 200vmax #061e28c2;
 }
 
+.outline::after {
+  position: absolute;
+  inset: -7px;
+  border: 2px solid #fffdf0;
+  border-radius: 18px;
+  opacity: 0;
+  content: "";
+}
+
+.curtain {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  background: #12343d;
+  pointer-events: none;
+}
+
 .card {
   position: absolute;
   inset-inline: 0;
@@ -71,3 +88,24 @@
 .next:hover { background: #175965; }
 .back:hover { background: #dcece7; }
 .card button:focus-visible { outline: 3px solid #16796d; outline-offset: 3px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .dialog[open] .outline { animation: spotlight-in 280ms ease-out both; }
+  .dialog[open] .card { animation: card-in 280ms cubic-bezier(.2,.75,.3,1) 45ms both; }
+  .dialog[open] .outline::after { animation: highlight-glow 2.8s ease-in-out 320ms infinite; }
+}
+
+@keyframes spotlight-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes card-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes highlight-glow {
+  0%, 100% { opacity: .16; box-shadow: 0 0 4px #fffdf024; }
+  50% { opacity: .62; box-shadow: 0 0 10px #fffdf05c; }
+}

@@ -19,7 +19,12 @@ const steps = [
   {
     target: '[data-tour="bookmark"]',
     title: "Save a program",
-    description: "Use the bookmark button on a featured program. Open Saved in the navigation to find it again in this browser tab.",
+    description: "Use the bookmark button on a featured program to keep it handy.",
+  },
+  {
+    target: "#saved-heading",
+    title: "Find your saved programs",
+    description: "Open Saved in the navigation to jump to this list. Programs you bookmarked on Home stay here in the same browser tab.",
   },
   {
     target: '[data-tour="planner"]',
@@ -39,6 +44,7 @@ const steps = [
 ];
 
 type Outline = { top: number; left: number; width: number; height: number };
+type Fade = { animation: Animation; destination: number; covering: boolean };
 
 export function AppTour() {
   const [activeSteps, setActiveSteps] = useState(steps);
@@ -46,12 +52,21 @@ export function AppTour() {
   const [outline, setOutline] = useState<Outline | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
+  const curtain = useRef<HTMLDivElement>(null);
   const card = useRef<HTMLDivElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const originalScroll = useRef(0);
+  const fade = useRef<Fade | null>(null);
   const [open, setOpen] = useState(false);
+  const [fading, setFading] = useState(false);
   const step = activeSteps[index];
   const last = index === activeSteps.length - 1;
+
+  const cancelFade = useCallback(() => {
+    const current = fade.current;
+    fade.current = null;
+    current?.animation.cancel();
+  }, []);
 
   const start = useCallback(() => {
     if (!dialog.current || dialog.current.open) return;
@@ -71,6 +86,23 @@ export function AppTour() {
     window.history.replaceState(null, "", url.pathname + url.search + url.hash);
     start();
   }, [start]);
+
+  useEffect(() => {
+    const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
+    function followPreference() {
+      if (!preference.matches) return;
+      const destination = fade.current?.destination;
+      cancelFade();
+      card.current?.getAnimations().forEach(animation => animation.cancel());
+      if (destination !== undefined) setIndex(destination);
+      setFading(false);
+    }
+    preference.addEventListener("change", followPreference);
+    return () => {
+      preference.removeEventListener("change", followPreference);
+      cancelFade();
+    };
+  }, [cancelFade]);
 
   useLayoutEffect(() => {
     if (!open || !step) return;
@@ -93,7 +125,7 @@ export function AppTour() {
     const showTarget = () => {
       const rect = target.getBoundingClientRect();
       const ceiling = Math.max(12, (header?.getBoundingClientRect().bottom ?? 0) + 10);
-      const floor = panel.getBoundingClientRect().top - 14;
+      const floor = panel.offsetTop - 14;
       if (rect.top < ceiling || rect.bottom > floor) {
         const center = Math.max(ceiling, (ceiling + floor - rect.height) / 2);
         window.scrollBy({ top: rect.top - center, behavior: "instant" });
@@ -108,6 +140,26 @@ export function AppTour() {
 
     heading.current?.focus({ preventScroll: true });
     showTarget();
+    const covered = fade.current;
+    const layer = curtain.current;
+    if (covered?.covering && covered.destination === index && layer) {
+      const animation = layer.animate([{ opacity: 1 }, { opacity: 0 }], {
+        duration: 280,
+        easing: "ease-out",
+      });
+      const reveal = { animation, destination: index, covering: false };
+      fade.current = reveal;
+      covered.animation.cancel();
+      panel.animate([{ opacity: 0, transform: "translateY(10px)" }, { opacity: 1, transform: "translateY(0)" }], {
+        duration: 280,
+        easing: "cubic-bezier(.2,.75,.3,1)",
+      });
+      animation.finished.then(() => {
+        if (fade.current !== reveal) return;
+        cancelFade();
+        setFading(false);
+      }).catch(() => {});
+    }
     window.addEventListener("scroll", scheduleDraw, { passive: true });
     window.addEventListener("resize", showTarget);
     const observer = new ResizeObserver(showTarget);
@@ -119,9 +171,31 @@ export function AppTour() {
       window.removeEventListener("resize", showTarget);
       window.cancelAnimationFrame(frame);
     };
-  }, [open, step]);
+  }, [cancelFade, index, open, step]);
+
+  function goTo(destination: number) {
+    if (fade.current) return;
+    const layer = curtain.current;
+    if (!layer?.animate || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setIndex(destination);
+      return;
+    }
+    const animation = layer.animate([{ opacity: 0 }, { opacity: 1 }], {
+      duration: 150,
+      easing: "ease-in",
+      fill: "forwards",
+    });
+    const cover = { animation, destination, covering: true };
+    fade.current = cover;
+    setFading(true);
+    animation.finished.then(() => {
+      if (fade.current === cover && dialog.current?.open) setIndex(destination);
+    }).catch(() => {});
+  }
 
   function finish() {
+    cancelFade();
+    setFading(false);
     setOpen(false);
     setOutline(null);
     window.scrollTo({ top: originalScroll.current, behavior: "instant" });
@@ -135,6 +209,7 @@ export function AppTour() {
       </button>
       <dialog ref={dialog} className={styles.dialog} data-app-tour aria-labelledby="tour-heading" aria-describedby="tour-description" onClose={finish}>
         {outline && <div className={styles.outline} style={outline} aria-hidden="true" />}
+        <div ref={curtain} className={styles.curtain} data-tour-curtain aria-hidden="true" />
         <div ref={card} className={styles.card}>
           <div className={styles.top}>
             <p>Step {index + 1} of {activeSteps.length}</p>
@@ -143,8 +218,8 @@ export function AppTour() {
           <h2 id="tour-heading" ref={heading} tabIndex={-1}>{step.title}</h2>
           <p id="tour-description" className={styles.description}>{step.description}</p>
           <div className={styles.actions}>
-            {index > 0 && <button type="button" className={styles.back} onClick={() => setIndex(index - 1)}><ArrowLeft size={17} aria-hidden="true" /> Back</button>}
-            <button type="button" className={styles.next} onClick={() => last ? dialog.current?.close() : setIndex(index + 1)}>
+            {index > 0 && <button type="button" className={styles.back} disabled={fading} onClick={() => goTo(index - 1)}><ArrowLeft size={17} aria-hidden="true" /> Back</button>}
+            <button type="button" className={styles.next} disabled={fading} onClick={() => last ? dialog.current?.close() : goTo(index + 1)}>
               {last ? "Done" : "Next"} {!last && <ArrowRight size={17} aria-hidden="true" />}
             </button>
           </div>
