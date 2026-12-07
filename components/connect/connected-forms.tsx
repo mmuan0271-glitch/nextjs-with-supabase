@@ -65,7 +65,7 @@ export function ConnectedForm({ action, label, children, once = false, successHr
 export function ConnectedGroupFields({ grade,starterId }: { grade: number;starterId?:string }) {
   const [mode, setMode] = useState("online");
   const starter=studyGroupStarter(starterId);
-  const defaultGrade = isStudentGrade(grade) ? grade : "";
+  const grades = isStudentGrade(grade) ? STUDENT_GRADES : Array.from({ length: 12 }, (_, index) => index + 1);
   return <>
     <p className={styles.note}>Choose a public meeting place or an online meeting. Never enter a student’s home address. New groups need moderator approval before other students can join.</p>
     <div className={styles.field}><label htmlFor="connected-title">Group title</label><input id="connected-title" name="title" required minLength={3} maxLength={120} placeholder="Algebra study circle" defaultValue={starter?.title}/></div>
@@ -74,16 +74,16 @@ export function ConnectedGroupFields({ grade,starterId }: { grade: number;starte
     <div className={styles.fields}>
       <div className={styles.field}>
         <label htmlFor="connected-grade-min">Minimum grade</label>
-        <select id="connected-grade-min" name="gradeMin" required defaultValue={defaultGrade}>
+        <select id="connected-grade-min" name="gradeMin" required defaultValue={grade}>
           <option value="" disabled>Choose grade</option>
-          {STUDENT_GRADES.map(value => <option key={value} value={value}>Grade {value}</option>)}
+          {grades.map(value => <option key={value} value={value}>Grade {value}</option>)}
         </select>
       </div>
       <div className={styles.field}>
         <label htmlFor="connected-grade-max">Maximum grade</label>
-        <select id="connected-grade-max" name="gradeMax" required defaultValue={defaultGrade}>
+        <select id="connected-grade-max" name="gradeMax" required defaultValue={grade}>
           <option value="" disabled>Choose grade</option>
-          {STUDENT_GRADES.map(value => <option key={value} value={value}>Grade {value}</option>)}
+          {grades.map(value => <option key={value} value={value}>Grade {value}</option>)}
         </select>
       </div>
     </div>

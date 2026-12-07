@@ -1,4 +1,5 @@
 export const STUDENT_ELIGIBILITY = { minAge: 13, maxAge: 19, minGrade: 9, maxGrade: 12 } as const;
+export const HIGH_SCHOOL_DATA_AGREEMENT_VERSION = "connectphl-high-school-2026-11-16-v1";
 export const STUDENT_ELIGIBILITY_MESSAGE = "Student accounts are for ages 13–19 in grades 9–12. You can still browse as a guest.";
 export const STUDENT_GRADES: readonly number[] = Array.from(
   { length: STUDENT_ELIGIBILITY.maxGrade - STUDENT_ELIGIBILITY.minGrade + 1 },

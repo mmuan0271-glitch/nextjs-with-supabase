@@ -105,23 +105,31 @@ export async function studyGroupDetails(client: SupabaseClient, id: string, fact
 }
 export async function createStudyGroup(client: SupabaseClient, value: CreateGroupInput, factory?: AuthorizedClientFactory): Promise<string> {
   text(value.title, 3, 120); text(value.subject, 2, 100);
-  if (!isStudentGrade(value.gradeMin) || !isStudentGrade(value.gradeMax) || value.gradeMin > value.gradeMax) {
-    throw new MvpDataError("Choose a grade range from 9 to 12, with the minimum grade first.", "invalid");
-  }
+  integer(value.gradeMin, 1, 12); integer(value.gradeMax, value.gradeMin, 12);
   integer(value.durationMinutes, 15, 240); integer(value.maxMembers ?? 8, 2, 30);
   if (!Number.isFinite(Date.parse(value.meetingAt)) || Date.parse(value.meetingAt) <= Date.now()
     || !["online", "in_person", "hybrid"].includes(value.deliveryMode)) throw new MvpDataError("Choose a future meeting and valid meeting mode.", "invalid");
   if (value.deliveryMode !== "online") text(value.locationDetails, 3, 500);
   if (value.deliveryMode !== "in_person" && !https(value.meetingUrl)) throw new MvpDataError("Use an HTTPS meeting link.", "invalid");
   if (value.description !== undefined) text(value.description, 0, 2000);
-  const result = await mutation(client, "create_study_group", {
+  const owner = await authorized(client, factory);
+  if (!isStudentGrade(value.gradeMin)) {
+    const { data, error } = await owner.client.from("profiles").select("grade_level").eq("user_id", owner.userId).maybeSingle();
+    if (error) throw databaseError(error);
+    if (!data || !Number.isInteger(data.grade_level) || isStudentGrade(data.grade_level)
+      || data.grade_level < value.gradeMin || data.grade_level > value.gradeMax) {
+      throw new MvpDataError("Choose a grade range from 9 to 12, with the minimum grade first.", "invalid");
+    }
+  }
+  const { data, error } = await owner.client.rpc("create_study_group", {
     p_title: value.title.trim(), p_subject: value.subject.trim(), p_grade_min: value.gradeMin,
     p_grade_max: value.gradeMax, p_meeting_at: value.meetingAt, p_duration_minutes: value.durationMinutes,
     p_delivery_mode: value.deliveryMode, p_location_details: value.locationDetails?.trim() || null,
     p_meeting_url: value.meetingUrl?.trim() || null, p_max_members: value.maxMembers ?? 8,
     p_description: value.description?.trim() ?? "",
-  }, factory);
-  uuid(result); return result;
+  });
+  if (error) throw databaseError(error);
+  uuid(data); return data;
 }
 export async function actOnStudyGroup(client: SupabaseClient, id: string, action: "join" | "leave" | "close", factory?: AuthorizedClientFactory) {
   uuid(id);

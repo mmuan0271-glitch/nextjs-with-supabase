@@ -11,7 +11,7 @@ import styles from "./signup-consent-demo.module.css";
 import { accountHref } from "@/lib/auth/journey";
 import { AgreementBody } from "./agreement-body";
 import { StudentRegistrationFields } from "./student-registration-fields";
-import { isEligibleStudent, STUDENT_ELIGIBILITY_MESSAGE } from "@/lib/auth/student-eligibility";
+import { HIGH_SCHOOL_DATA_AGREEMENT_VERSION, isEligibleStudent, STUDENT_ELIGIBILITY_MESSAGE } from "@/lib/auth/student-eligibility";
 
 export function SupabaseSignUpForm({
   agreement,
@@ -66,7 +66,9 @@ export function SupabaseSignUpForm({
         email: email.trim(),
         password,
         options: {
-          data: { connectphl_age: Number(age), connectphl_grade_level: Number(grade) },
+          data: agreement.version === HIGH_SCHOOL_DATA_AGREEMENT_VERSION
+            ? { connectphl_age: Number(age), connectphl_grade_level: Number(grade) }
+            : undefined,
           emailRedirectTo: `${window.location.origin}/auth/callback?${new URLSearchParams({ next: nextHref })}`,
         },
       });

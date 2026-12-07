@@ -11,14 +11,31 @@ const userA='10000000-0000-4000-8000-000000000001';
 const userB='10000000-0000-4000-8000-000000000002';
 const documentId='20000000-0000-4000-8000-000000000001';
 const resourceId='30000000-0000-4000-8000-000000000001';
-function harness({demo=false,userId=userA,dbError=null}={}){
- const calls=[];let serverClients=0;
- const row={user_id:userId,age:15,grade_level:10,zip_code:'19104'};
+const matchingAgreementVersion='connectphl-high-school-2026-11-16-v1';
+function harness({demo=false,userId=userA,dbError=null,age=15,grade=10,agreementVersion='test',matchingSchema=false}={}){
+ const calls=[],reads=[];let serverClients=0;
+ const row={user_id:userId,age,grade_level:grade,zip_code:'19104'};
  const client={auth:{
   getUser:async()=>({data:{user:{id:userId,user_metadata:{role:'admin'}}},error:null}),
   getSession:async()=>({data:{session:{access_token:'verified-test-token'}},error:null}),
  },rpc:async(name,args)=>{calls.push({name,args});return {data:name==='complete_onboarding'||name==='update_profile'?row:resourceId,error:dbError};},
- from:()=>{const query={select:()=>query,eq:()=>query,lte:()=>query,maybeSingle:async()=>({data:{id:documentId,version:'test',title:'Synthetic agreement',body:'Synthetic published agreement for automated tests only.',published_at:'2020-01-01T00:00:00Z',current_for_onboarding:true},error:null})};return query;}};
+ from:table=>{
+  let fields;
+  const query={
+   select:columns=>{fields=columns;reads.push({table,columns});return query;},
+   eq:()=>query,lte:()=>query,
+   maybeSingle:async()=>{
+    if(table==='profiles'){
+     if(fields.includes('goal')&&!matchingSchema)return {data:null,error:{code:'42703'}};
+     return {data:fields.includes('goal')?{goal:null,gpa:null}:row,error:null};
+    }
+    assert.equal(table,'consent_documents');
+    return {data:{id:documentId,version:agreementVersion,title:'Synthetic agreement',body:'Synthetic published agreement for automated tests only.',published_at:'2020-01-01T00:00:00Z',current_for_onboarding:true},error:null};
+   },
+   then:resolve=>{assert.equal(table,'profile_interests');resolve({data:[],error:null});},
+  };
+  return query;
+ }};
  const cache=new Map();
  function load(file){
   file=path.resolve(file);if(cache.has(file))return cache.get(file).exports;
@@ -37,7 +54,7 @@ function harness({demo=false,userId=userA,dbError=null}={}){
   };
   new Function('require','module','exports',js)(requireTest,fixtureModule,fixtureModule.exports);return fixtureModule.exports;
  }
- return {api:load(path.join(root,'lib/mvp/actions.ts')),calls,get serverClients(){return serverClients;}};
+ return {api:load(path.join(root,'lib/mvp/actions.ts')),profiles:load(path.join(root,'lib/profiles/repository.ts')),client,calls,reads,get serverClients(){return serverClients;}};
 }
 function profileForm(){const form=new FormData();for(const [key,value]of Object.entries({age:'15',gradeLevel:'10',zipCode:'19104',agreementId:documentId,acceptSensitiveTerms:'on'}))form.set(key,value);return form;}
 
@@ -54,6 +71,46 @@ test('Profile writes use the verified actor and ignore submitted ownership field
 });
 test('Unchecked consent never reaches a profile RPC',async()=>{
  const h=harness();const form=profileForm();form.delete('acceptSensitiveTerms');const result=await h.api.saveProfileAction(userA,'create',form);assert.equal(result.ok,false);assert.ok(!h.calls.some(c=>c.name==='complete_onboarding'));
+});
+test('Core profiles load when optional matching columns are missing',async()=>{
+ const oldAgreement=harness({age:12,grade:8});
+ const legacy=await oldAgreement.profiles.loadSmartProfile(oldAgreement.client);
+ assert.deepEqual(legacy.profile,{userId:userA,age:12,gradeLevel:8,zipCode:'19104'});
+ assert.equal(legacy.preferences,null);
+ assert.ok(!oldAgreement.reads.some(read=>read.columns.includes('goal')));
+
+ const pendingMigration=harness({agreementVersion:matchingAgreementVersion});
+ const student=await pendingMigration.profiles.loadSmartProfile(pendingMigration.client);
+ assert.equal(student.profile.age,15);
+ assert.equal(student.preferences,null);
+ assert.ok(pendingMigration.reads.some(read=>read.columns.includes('goal')));
+
+ const ready=harness({agreementVersion:matchingAgreementVersion,matchingSchema:true});
+ assert.deepEqual((await ready.profiles.loadSmartProfile(ready.client)).preferences,{gpa:null,goal:null,interestIds:[]});
+});
+test('Only existing legacy profiles can save outside the high-school range',async()=>{
+ const form=profileForm();form.set('age','12');form.set('gradeLevel','8');
+ const legacy=harness({age:12,grade:8});
+ assert.equal((await legacy.api.saveProfileAction(userA,'update',form)).ok,true);
+ assert.ok(legacy.calls.some(call=>call.name==='update_profile'));
+
+ const newer=harness();
+ for(const mode of ['create','update']){
+  assert.equal((await newer.api.saveProfileAction(userA,mode,form)).ok,false);
+ }
+ assert.ok(!newer.calls.some(call=>call.name==='complete_onboarding'||call.name==='update_profile'));
+
+ const needsGuardian=harness({age:12,grade:8,dbError:{code:'42501',message:'Verified guardian approval required'}});
+ const denied=await needsGuardian.api.saveProfileAction(userA,'update',form);
+ assert.equal(denied.ok,false);
+ assert.match(denied.message,/guardian approval/);
+});
+test('Matching writes require the updated agreement and migrated schema',async()=>{
+ const form=new FormData();form.set('agreementId',documentId);form.set('acceptSensitiveTerms','on');
+ for(const release of [harness({matchingSchema:true}),harness({agreementVersion:matchingAgreementVersion})]){
+  assert.equal((await release.api.saveMatchingPreferencesAction(userA,form)).ok,false);
+  assert.ok(!release.calls.some(call=>call.name==='save_matching_preferences'));
+ }
 });
 test('A stale group action cannot join under a different account',async()=>{
  const h=harness({userId:userB});const result=await h.api.groupAction(userA,resourceId,'join',new FormData());assert.equal(result.ok,false);assert.deepEqual(h.calls,[]);

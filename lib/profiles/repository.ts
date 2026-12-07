@@ -3,7 +3,7 @@ import "server-only";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { requireSupabaseConfig } from "../supabase/config";
 import { ProfileError, validateSmartProfileInput } from "./validation";
-import { isEligibleStudent, registrationEligibility, STUDENT_ELIGIBILITY_MESSAGE } from "../auth/student-eligibility";
+import { HIGH_SCHOOL_DATA_AGREEMENT_VERSION, isEligibleStudent, registrationEligibility, STUDENT_ELIGIBILITY_MESSAGE } from "../auth/student-eligibility";
 import { validateMatchingPreferences, type MatchingPreferences } from "../matching";
 
 export type SmartProfile = { userId: string; age: number; gradeLevel: number; zipCode: string };
@@ -29,7 +29,9 @@ function profileError(error: unknown): ProfileError {
 function readProfile(row: unknown, userId: string): SmartProfile {
   if (!row || typeof row !== "object" || Array.isArray(row)) throw new ProfileError("We couldn’t confirm your saved profile.", "save");
   const p = row as Record<string, unknown>;
-  if (p.user_id !== userId || typeof p.age!=="number" || typeof p.grade_level!=="number" || !isEligibleStudent(p.age, p.grade_level)
+  if (p.user_id !== userId || typeof p.age !== "number" || !Number.isInteger(p.age)
+    || p.age < 1 || p.age > 120 || typeof p.grade_level !== "number"
+    || !Number.isInteger(p.grade_level) || p.grade_level < 1 || p.grade_level > 12
     || typeof p.zip_code !== "string" || !/^[0-9]{5}$/.test(p.zip_code)) {
     throw new ProfileError("We couldn’t confirm your saved profile.", "save");
   }
@@ -57,20 +59,39 @@ export async function loadSensitiveAgreement(client: SupabaseClient) {
   return currentAgreement(client);
 }
 
+async function currentProfile(client: SupabaseClient, userId: string): Promise<SmartProfile | null> {
+  const { data, error } = await client.from("profiles")
+    .select("user_id,age,grade_level,zip_code").eq("user_id", userId).maybeSingle();
+  if (error) throw profileError(error);
+  return data ? readProfile(data, userId) : null;
+}
+
+async function loadMatchingPreferences(client: SupabaseClient, userId: string): Promise<MatchingPreferences | null> {
+  // The goal column and write RPC are installed by the same transaction.
+  // Keep the older Smart Profile working if that migration is pending.
+  try {
+    const { data, error } = await client.from("profiles")
+      .select("goal,gpa").eq("user_id", userId).maybeSingle();
+    if (error || !data) return null;
+    const interests = await client.from("profile_interests").select("interest_id").eq("user_id", userId);
+    if (interests.error) return null;
+    return validateMatchingPreferences({
+      gpa: data.gpa == null ? null : Number(data.gpa), goal: data.goal ?? null,
+      interestIds: (interests.data ?? []).map(row => row.interest_id),
+    });
+  } catch { return null; }
+}
+
 /** Pass a fresh, per-request Supabase user client, never an admin/service client. */
 export async function loadSmartProfile(client: SupabaseClient) {
   try {
     const { data: identity, error } = await client.auth.getUser();
     if (error || !identity.user?.id) throw new ProfileError("Sign in to open your private profile.", "auth");
     const userId = identity.user.id;
-    const { data, error: readError } = await client.from("profiles")
-      .select("user_id,age,grade_level,zip_code,gpa,goal").eq("user_id", userId).maybeSingle();
-    if (readError) throw profileError(readError);
-    const interests=await client.from("profile_interests").select("interest_id").eq("user_id",userId);
-    if(interests.error)throw profileError(interests.error);
-    const preferences=validateMatchingPreferences({gpa:data?.gpa==null?null:Number(data.gpa),goal:data?.goal??null,interestIds:(interests.data??[]).map(row=>row.interest_id)});
-    return { userId, profile: data ? readProfile(data, userId) : null,
-      preferences,registration: registrationEligibility(identity.user.user_metadata), agreement: await currentAgreement(client) };
+    const [profile, agreement] = await Promise.all([currentProfile(client, userId), currentAgreement(client)]);
+    const preferences = agreement?.version === HIGH_SCHOOL_DATA_AGREEMENT_VERSION && profile && isEligibleStudent(profile.age, profile.gradeLevel)
+      ? await loadMatchingPreferences(client, userId) : null;
+    return { userId, profile, preferences, registration: registrationEligibility(identity.user.user_metadata), agreement };
   } catch (error) { throw profileError(error); }
 }
 
@@ -86,7 +107,14 @@ export async function saveMatchingPreferences(client:SupabaseClient,value:Matchi
   const config=options.createAuthorizedClient?null:requireSupabaseConfig();
   const pinned=options.createAuthorizedClient?options.createAuthorizedClient(token):createClient(config!.url,config!.key,{accessToken:async()=>token,auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
   const agreement=await currentAgreement(pinned);
-  if(!agreement||agreement.id!==consent.agreementId)throw new ProfileError("Read and accept the current published agreement.","agreement");
+  if (agreement?.version !== HIGH_SCHOOL_DATA_AGREEMENT_VERSION) {
+    throw new ProfileError("Matching preferences are unavailable until ConnectPHL publishes its updated agreement.", "unavailable");
+  }
+  if (agreement.id !== consent.agreementId) throw new ProfileError("Read and accept the current published agreement.", "agreement");
+  const profile = await currentProfile(pinned, identity.user.id);
+  if (!profile || !isEligibleStudent(profile.age, profile.gradeLevel) || !await loadMatchingPreferences(pinned, identity.user.id)) {
+    throw new ProfileError("Matching preferences are unavailable for this profile right now.", "unavailable");
+  }
   const result=await pinned.rpc("save_matching_preferences",{p_gpa:preferences.gpa,p_goal:preferences.goal,p_interest_ids:preferences.interestIds,p_document_id:agreement.id,p_accept_sensitive_terms:true});
   if(result.error)throw profileError(result.error);
   const row=Array.isArray(result.data)?result.data[0]:result.data;
@@ -110,6 +138,8 @@ export async function saveSmartProfile(client: SupabaseClient, value: unknown,
   mode: "create" | "update", options: RepositoryOptions): Promise<SmartProfile> {
   const input = validateSmartProfileInput(value);
   if (mode !== "create" && mode !== "update") throw new ProfileError("Choose a valid profile action.", "invalid");
+  const meetsRegistrationPolicy = isEligibleStudent(input.age, input.gradeLevel);
+  if (mode === "create" && !meetsRegistrationPolicy) throw new ProfileError(STUDENT_ELIGIBILITY_MESSAGE, "invalid");
   if (!options || typeof options.expectedUserId !== "string"
     || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(options.expectedUserId)) {
     throw new ProfileError("Reload your profile before entering your details.", "auth");
@@ -131,6 +161,14 @@ export async function saveSmartProfile(client: SupabaseClient, value: unknown,
         auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
       });
     })();
+    if (!meetsRegistrationPolicy) {
+      // Existing owners retain the earlier profile rules. The RPC still
+      // validates guardian approval and current consent before applying edits.
+      const saved = await currentProfile(pinned, identity.user.id);
+      if (!saved || isEligibleStudent(saved.age, saved.gradeLevel)) {
+        throw new ProfileError(STUDENT_ELIGIBILITY_MESSAGE, "invalid");
+      }
+    }
     const agreement = await currentAgreement(pinned);
     if (!agreement || agreement.id !== input.agreementId) {
       throw new ProfileError("Read and accept the current published sensitive-data agreement before saving.", "agreement");

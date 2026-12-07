@@ -17,7 +17,7 @@ import { RememberCategory } from "./journey-navigation";
 import styles from "./study-groups.module.css";
 import profileStyles from "./profile-setup.module.css";
 import { accountHref } from "@/lib/auth/journey";
-import { isStudentGrade, STUDENT_ELIGIBILITY, STUDENT_GRADES } from "@/lib/auth/student-eligibility";
+import { isEligibleStudent, STUDENT_ELIGIBILITY, STUDENT_GRADES } from "@/lib/auth/student-eligibility";
 import { AgreementBody } from "./agreement-body";
 import { MatchingPreferencesEditor } from "./matching-preferences";
 import { saveMatchingPreferencesAction } from "@/lib/mvp/actions";
@@ -111,6 +111,8 @@ export async function ConnectedProfile({ returnTo, edit }: { returnTo?: JourneyR
 
   if (!profile || edit || needsReview) {
     const currentGrade = profile?.gradeLevel ?? registration?.gradeLevel;
+    const legacy = profile && !isEligibleStudent(profile.age, profile.gradeLevel);
+    const grades = legacy ? Array.from({ length: 12 }, (_, index) => index + 1) : STUDENT_GRADES;
     return (
       <ProfileScreen
         title={profile ? "Edit Smart Profile" : "Smart Profile"}
@@ -128,13 +130,13 @@ export async function ConnectedProfile({ returnTo, edit }: { returnTo?: JourneyR
             <div className={profileStyles.sampleFields}>
               <div className={profileStyles.field}>
                 <label htmlFor="profile-age">Age</label>
-                <input id="profile-age" name="age" type="number" required min={STUDENT_ELIGIBILITY.minAge} max={STUDENT_ELIGIBILITY.maxAge} defaultValue={profile?.age ?? registration?.age} />
+                <input id="profile-age" name="age" type="number" required min={legacy ? 1 : STUDENT_ELIGIBILITY.minAge} max={legacy ? 120 : STUDENT_ELIGIBILITY.maxAge} defaultValue={profile?.age ?? registration?.age} />
               </div>
               <div className={profileStyles.field}>
                 <label htmlFor="profile-grade">Grade</label>
-                <select id="profile-grade" name="gradeLevel" required defaultValue={isStudentGrade(currentGrade) ? currentGrade : ""}>
+                <select id="profile-grade" name="gradeLevel" required defaultValue={currentGrade ?? ""}>
                   <option value="" disabled>Choose grade</option>
-                  {STUDENT_GRADES.map(value => <option key={value} value={value}>Grade {value}</option>)}
+                  {grades.map(value => <option key={value} value={value}>Grade {value}</option>)}
                 </select>
               </div>
               <div className={profileStyles.field}>
@@ -184,7 +186,7 @@ export async function ConnectedProfile({ returnTo, edit }: { returnTo?: JourneyR
         <Link className={profileStyles.primary} href={next.href}>{next.action}</Link>
         {access.isStaff && <Link className={profileStyles.secondary} href="/moderation">Open moderator queue</Link>}
       </div>
-      {access.canUseProfile && agreement && (
+      {access.canUseProfile && agreement && state.preferences && (
         <details className={profileStyles.settings}>
           <summary>Matching preferences</summary>
           <MatchingPreferencesEditor initial={state.preferences} agreementId={agreement.id} action={saveMatchingPreferencesAction.bind(null, userId)} />
@@ -244,7 +246,7 @@ export async function ConnectedPrograms({ category, id, search }: { category: Br
     const { data } = await client.auth.getUser(); actor = data.user;
     if (actor) {
       canReport = (await accountAccess(client)).canUseProfile;
-      if(canReport&&!id)interests=(await loadSmartProfile(client)).preferences.interestIds;
+      if (canReport && !id) interests = (await loadSmartProfile(client)).preferences?.interestIds ?? [];
     }
   } catch (error) {
     if (id) return <Unavailable error={error} />;
@@ -328,7 +330,7 @@ export async function ConnectedGroups({ id, create = false,starterId }: { id?: s
         {canParticipate && <Report action={reportAction.bind(null, userId, { groupId: g.id })} />}
       </>}
     </article>)}</div>
-    {!id && canParticipate && <StudyGroupStarters interests={state.preferences.interestIds} />}
+    {!id && canParticipate && <StudyGroupStarters interests={state.preferences?.interestIds} />}
   </ConnectedFrame>;
 }
 
