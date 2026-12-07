@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Activity, BriefcaseBusiness, ChevronRight, GraduationCap, MapPin, Search } from "lucide-react";
+import { Activity, ArrowRight, BriefcaseBusiness, ChevronRight, GraduationCap, MapPin, Search } from "lucide-react";
 import { LearningIllustration } from "./entry-layout";
 import styles from "./lobby-screen.module.css";
 
@@ -19,6 +19,7 @@ export function GuestHomeFallback() {
         <p className={styles.introduction}>Find tutoring, internships, and activities for Philadelphia students.</p>
         <form action="/programs" method="get" role="search" className={styles.searchForm}><input name="category" type="hidden" value="all" /><div className={styles.searchBox}><Search size={22} aria-hidden="true" /><label className="sr-only" htmlFor="guest-search">Search programs and opportunities</label><input id="guest-search" type="search" name="q" maxLength={100} placeholder="Tutoring, scholarships, music…" /><button type="submit">Search</button></div></form>
         <p className={styles.guest}>Free to browse. No account needed.</p>
+        <Link href="/tutorial" className={styles.tourLink}>Take the app tour <ArrowRight size={16} aria-hidden="true" /></Link>
       </div>
       <div className={styles.heroArt} aria-hidden="true"><LearningIllustration sizes="(max-width: 760px) 1px, (max-width: 1320px) 35vw, 420px" /></div>
     </section><section className={styles.section}><h2>Explore categories</h2><div className={styles.categoryGrid}>

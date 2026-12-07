@@ -12,6 +12,8 @@
   line-height: 1.5;
 }
 
+.page:has(dialog[data-app-tour][open]) { padding-bottom: min(66svh, 360px); }
+
 .skip {
   position: absolute;
   top: 8px;
@@ -332,7 +334,7 @@
 .filterPanel button { width: 100%; }
 
 .guest { margin-top: 15px; color: #e1f0ed; font-size: 14px; }
-.guest a { display: inline-flex; align-items: center; gap: 4px; color: #fbe8c0; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
+.tourLink { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; color: #fbe8c0; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
 
 .section { padding-bottom: 44px; scroll-margin-top: 98px; }
 

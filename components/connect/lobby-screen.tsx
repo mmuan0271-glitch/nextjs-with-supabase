@@ -10,6 +10,7 @@ import { useMainAppDemo } from "./main-app-demo";
 import { LogoutButton } from "@/components/logout-button";
 import { LearningIllustration } from "./entry-layout";
 import { StudentNavigation } from "./student-navigation";
+import { AppTour } from "./app-tour";
 import styles from "./lobby-screen.module.css";
 
 const categories = [
@@ -93,7 +94,7 @@ export function StudentLobby({ data }: { data: HomeData }) {
       <div className={`${styles.cardArt} ${styles[item.category]}`} aria-hidden="true"><Icon size={42} strokeWidth={1.8} /><span /></div>
       <div className={styles.cardBody}>
         <div className={styles.cardTop}><p>{category.label}{item.sample && <span className={styles.sampleBadge}>Sample</span>}</p>
-          <button type="button" className={styles.bookmark} aria-label={`${isSaved ? "Unsave" : "Save"} ${item.title}`} aria-pressed={isSaved} disabled={!ready} onClick={() => toggle(item)}><Bookmark size={22} fill={isSaved ? "currentColor" : "none"} /></button>
+          <button type="button" data-tour={prefix === "featured" ? "bookmark" : undefined} className={styles.bookmark} aria-label={`${isSaved ? "Unsave" : "Save"} ${item.title}`} aria-pressed={isSaved} disabled={!ready} onClick={() => toggle(item)}><Bookmark size={22} fill={isSaved ? "currentColor" : "none"} /></button>
         </div>
         <h3>{item.title}</h3><p className={styles.location}><MapPin size={17} aria-hidden="true" />{item.location}</p>
         <p className={styles.summary}>{item.summary}</p>
@@ -107,7 +108,7 @@ export function StudentLobby({ data }: { data: HomeData }) {
 
   return <div className={styles.page}>
     <a href="#student-home" className={styles.skip}>Skip to content</a>
-    <header className={styles.header}>
+    <header className={styles.header} data-tour-header>
       <div className={styles.headerInner}>
         <Link href="/home" className={styles.brand} aria-label="ConnectPHL home"><span className={styles.brandMark} aria-hidden="true" /><span>Connect<span>PHL</span></span></Link>
         <StudentNavigation className={styles.nav} savedCount={savedListings.length} />
@@ -135,19 +136,20 @@ export function StudentLobby({ data }: { data: HomeData }) {
         <h1 id="student-welcome">{signedIn ? <>Welcome back, <span>Student!</span></> : <>Welcome to <span>ConnectPHL!</span></>}</h1>
         <p className={styles.introduction}>Find tutoring, internships, and activities for Philadelphia students.</p>
         <form action="/programs" method="get" role="search" className={styles.searchForm}>
-          <div className={styles.searchRow}><div className={styles.searchBox}><Search size={22} aria-hidden="true" /><label className="sr-only" htmlFor="home-search">Search programs and opportunities</label><input id="home-search" type="search" name="q" maxLength={100} placeholder="Tutoring, scholarships, music…" /><button type="submit">Search</button></div>
+          <div className={styles.searchRow}><div className={styles.searchBox} data-tour="search"><Search size={22} aria-hidden="true" /><label className="sr-only" htmlFor="home-search">Search programs and opportunities</label><input id="home-search" type="search" name="q" maxLength={100} placeholder="Tutoring, scholarships, music…" /><button type="submit">Search</button></div>
             <details className={styles.filters} data-lobby-menu onKeyDown={closeMenu}><summary><SlidersHorizontal size={20} aria-hidden="true" />Filters</summary>
               <div className={styles.filterPanel}><label>Category<select name="category" defaultValue="all"><option value="all">All categories</option>{categories.map(category => <option key={category.id} value={category.id}>{category.label}</option>)}</select></label><label>Match preferences<select name="match" defaultValue="all"><option value="all">All eligible options</option><option value="interests">Matches my interests</option><option value="schedule">Fits my availability</option></select></label><p>Interest and schedule matches use your optional Smart Profile and weekly planner.</p><button type="submit">Apply filters</button></div>
             </details>
           </div>
         </form>
         {!signedIn && <p className={styles.guest}>Free to browse. No account needed.</p>}
+        <AppTour />
         </div>
         <div className={styles.heroArt} aria-hidden="true"><LearningIllustration sizes="(max-width: 760px) 1px, (max-width: 1320px) 35vw, 420px" /></div>
       </section>
       <section id="categories" className={styles.section} aria-labelledby="categories-heading">
         <h2 id="categories-heading">Explore categories</h2>
-        <div className={styles.categoryGrid}>{categories.map(category => { const Icon = category.icon; return <Link key={category.id} href={`/programs?category=${category.id}`} className={styles.categoryCard} aria-label={`Browse ${category.label}`}><span className={`${styles.categoryIcon} ${styles[category.id]}`}><Icon size={26} strokeWidth={1.8} aria-hidden="true" /></span><span><strong>{category.label}</strong><span>{category.summary}</span></span><ChevronRight size={21} aria-hidden="true" /></Link>; })}</div>
+        <div className={styles.categoryGrid}>{categories.map(category => { const Icon = category.icon; return <Link key={category.id} data-tour={category.id === "education" ? "category" : undefined} href={`/programs?category=${category.id}`} className={styles.categoryCard} aria-label={`Browse ${category.label}`}><span className={`${styles.categoryIcon} ${styles[category.id]}`}><Icon size={26} strokeWidth={1.8} aria-hidden="true" /></span><span><strong>{category.label}</strong><span>{category.summary}</span></span><ChevronRight size={21} aria-hidden="true" /></Link>; })}</div>
       </section>
       <section className={styles.section} aria-labelledby="featured-heading">
         <div className={styles.sectionTitle}><h2 id="featured-heading">Featured opportunities</h2><Link href="/programs?category=all">See all <ArrowUpRight size={16} aria-hidden="true" /></Link></div>
@@ -161,7 +163,7 @@ export function StudentLobby({ data }: { data: HomeData }) {
         <p role="status" className={styles.feedback}>{message}</p>
         {savedListings.length ? <div className={styles.programGrid}>{savedListings.map(item => card(item, "saved"))}</div> : <div className={styles.empty}><Bookmark size={24} aria-hidden="true" /><div><h3>No saved programs yet</h3><p>Use the bookmark button on a featured card to save it here.</p></div></div>}
       </section>
-      <section className={styles.section} aria-labelledby="tools-heading"><h2 id="tools-heading">Student tools</h2><nav className={styles.tools} aria-label="Your ConnectPHL tools"><Link href="/profile"><UserRound aria-hidden="true" /><span><strong>Smart Profile</strong><span>Match programs to your grade and interests.</span></span><ChevronRight aria-hidden="true" /></Link><Link href="/planner"><CalendarDays aria-hidden="true" /><span><strong>My week</strong><span>Save the times you’re free.</span></span><ChevronRight aria-hidden="true" /></Link><Link href="/study-groups"><UsersRound aria-hidden="true" /><span><strong>Study groups</strong><span>Find a group or start one of your own.</span></span><ChevronRight aria-hidden="true" /></Link></nav></section>
+      <section className={styles.section} aria-labelledby="tools-heading"><h2 id="tools-heading">Student tools</h2><nav className={styles.tools} aria-label="Your ConnectPHL tools"><Link href="/profile" data-tour="profile"><UserRound aria-hidden="true" /><span><strong>Smart Profile</strong><span>Match programs to your grade and interests.</span></span><ChevronRight aria-hidden="true" /></Link><Link href="/planner" data-tour="planner"><CalendarDays aria-hidden="true" /><span><strong>My week</strong><span>Save the times you’re free.</span></span><ChevronRight aria-hidden="true" /></Link><Link href="/study-groups" data-tour="groups"><UsersRound aria-hidden="true" /><span><strong>Study groups</strong><span>Find a group or start one of your own.</span></span><ChevronRight aria-hidden="true" /></Link></nav></section>
       <footer className={styles.footer}><span>Built by Tech Nova</span><Link href="/terms">Terms &amp; Privacy</Link><Link href="/home#categories">Explore categories</Link></footer>
     </main>
   </div>;

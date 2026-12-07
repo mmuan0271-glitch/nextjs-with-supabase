@@ -1,0 +1,73 @@
+.dialog {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  overscroll-behavior: contain;
+  border: 0;
+  background: transparent;
+  color: #073b47;
+  color-scheme: light;
+  font-family: var(--font-roboto), Arial, sans-serif;
+}
+
+.dialog::backdrop { background: transparent; }
+.dialog:not(:has(.outline))::backdrop { background: #061e288c; }
+
+.outline {
+  position: absolute;
+  pointer-events: none;
+  border: 3px solid #fffdf0;
+  border-radius: 15px;
+  box-shadow: 0 0 0 200vmax #061e28c2;
+}
+
+.card {
+  position: absolute;
+  inset-inline: 0;
+  bottom: max(12px, env(safe-area-inset-bottom));
+  width: min(510px, calc(100% - 24px));
+  max-height: 69%;
+  margin-inline: auto;
+  overflow: auto;
+  padding: 6px clamp(14px, 4vw, 24px) 14px;
+  border: 1px solid #d6e0d8;
+  border-radius: 20px;
+  background: #fffdf8;
+  box-shadow: 0 16px 40px #061e2840;
+}
+
+.top, .actions { display: flex; align-items: center; gap: 10px; }
+.top { justify-content: space-between; }
+.top p { font-size: 14px; font-weight: 700; color: #31575e; }
+.exit { min-height: 44px; padding: 0 4px; font-size: 14px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+
+.card h2 {
+  margin: 0 0 5px;
+  font: 400 clamp(21px, 4.5vw, 28px)/1.2 var(--font-adlam), sans-serif;
+}
+
+.card h2:focus { outline: none; }
+.description { margin-bottom: 12px; color: #304f55; font-size: 16px; line-height: 1.42; }
+
+.back, .next {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 8px 15px;
+  border: 1px solid #073b47;
+  border-radius: 10px;
+  font-weight: 700;
+}
+
+.next { flex: 1; background: #073b47; color: white; }
+.next:hover { background: #175965; }
+.back:hover { background: #dcece7; }
+.card button:focus-visible { outline: 3px solid #16796d; outline-offset: 3px; }
