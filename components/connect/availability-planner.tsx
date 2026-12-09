@@ -7,8 +7,8 @@ import { BrandLogo } from "./entry-layout";
 import { AVAILABILITY_STORAGE_KEY, DAYS, HOURS, dayRanges, formatHour, readSavedAvailability, serializeAvailability, slotId } from "@/lib/availability";
 import styles from "./availability-planner.module.css";
 
-export function AvailabilityPlanner({ homeHref = "/home", profileHref, termsHref, programsHref, homeLabel = "Back to categories", draftSlots, onDraftChange, onProfileOpen, deviceStorage = true, accountNotice, renderProfileSave }: {
-  homeHref?: string; profileHref?: string; termsHref?: string; programsHref?: string; homeLabel?: string;
+export function AvailabilityPlanner({ homeHref = "/home", profileHref, termsHref, programsHref, matchesHref, homeLabel = "Back to categories", draftSlots, onDraftChange, onProfileOpen, deviceStorage = true, accountNotice, renderProfileSave }: {
+  homeHref?: string; profileHref?: string; termsHref?: string; programsHref?: string; matchesHref?: string; homeLabel?: string;
   draftSlots?: string[]; onDraftChange?: (slots: string[]) => void;
   onProfileOpen?: React.MouseEventHandler<HTMLAnchorElement>;
   deviceStorage?: boolean;
@@ -196,7 +196,9 @@ export function AvailabilityPlanner({ homeHref = "/home", profileHref, termsHref
                 {error && <p className={styles.error} role="alert">{error}</p>}
               </div>}
               {renderProfileSave?.(slots)}
-              <Link href={programsHref ?? homeHref} className={styles.explore}>{programsHref ? "Explore programs" : "Explore categories"} <ArrowUpRight size={18} aria-hidden="true" /></Link>
+              {matchesHref && slots.length > 0 && <Link href={matchesHref} className={styles.explore}>See programs that fit my week <ArrowUpRight size={18} aria-hidden="true" /></Link>}
+              {(matchesHref || renderProfileSave) && <p className={styles.empty}>Matching uses programs with published meeting times.</p>}
+              <Link href={programsHref ?? homeHref} className={matchesHref || renderProfileSave ? styles.back : styles.explore}>{programsHref ? "Explore programs" : "Explore categories"} <ArrowUpRight size={18} aria-hidden="true" /></Link>
             </aside>
           </div>
           <noscript><p className={styles.error}>Enable JavaScript to choose and save times. You can still <a href={homeHref}>browse categories</a>.</p></noscript>

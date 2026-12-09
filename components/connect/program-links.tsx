@@ -15,16 +15,17 @@ function browseCategory(value: string | null): BrowseCategory | null {
 export function ProgramLink({ id, ...props }: { id: string } & LinkContent) {
   const params = useSearchParams();
   const category = browseCategory(params.get("category")) ?? "all";
-  const search = programSearch(params.get("q"), params.get("match"));
+  const search = programSearch(params.get("q"), params.get("match"), params.get("filters"));
   const query = new URLSearchParams({ fromCategory: category });
   if (search.query) query.set("q", search.query);
   if (search.match !== "all") query.set("match", search.match);
+  if (search.filters?.length) query.set("filters", search.filters.join(","));
   return <Link href={`/programs/${encodeURIComponent(id)}?${query}`} {...props} />;
 }
 
 export function BackToPrograms({ category, className }: { category: BrowseCategory; className?: string }) {
   const params = useSearchParams();
   const from = browseCategory(params.get("fromCategory"));
-  const search = programSearch(from ? params.get("q") : null, from ? params.get("match") : null);
+  const search = programSearch(from ? params.get("q") : null, from ? params.get("match") : null, from ? params.get("filters") : null);
   return <Link className={className} href={programSearchHref(from ?? category, search)}><ArrowLeft size={16} aria-hidden="true" /> Back to programs</Link>;
 }

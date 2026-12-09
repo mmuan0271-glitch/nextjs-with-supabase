@@ -1,6 +1,6 @@
 import "server-only";
 
-import { createHash } from "node:crypto";
+import { connectedBookmarkScope } from "./bookmark-scope";
 import { getDemoProfile, getDemoEligibilityProfile } from "./demo-profile";
 import { getDemoPreferences } from "./demo-preferences";
 import { IS_MAIN_APP_TERMS_DEMO } from "./main-app-demo";
@@ -94,7 +94,7 @@ export async function loadHomeData(): Promise<HomeData> {
   }
 
   let signedIn = false;
-  let bookmarkScope = "connected:guest";
+  let bookmarkScope = connectedBookmarkScope();
   try {
     const client = await createClient();
     const { data, error } = await client.auth.getUser();
@@ -102,7 +102,7 @@ export async function loadHomeData(): Promise<HomeData> {
       signedIn = true;
       // This opaque local bookmark namespace is not an access token. No raw
       // account UUID, email, registration metadata, or profile inputs leave here.
-      bookmarkScope = `connected:${createHash("sha256").update(`connectphl-bookmarks:${data.user.id}`).digest("hex")}`;
+      bookmarkScope = connectedBookmarkScope(data.user.id);
     }
     // The caller's request client invokes the existing eligibility/RLS boundary;
     // never use a service client or trust local storage for student eligibility.

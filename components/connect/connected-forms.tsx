@@ -103,20 +103,23 @@ export function ConnectedPlannerForm({ initialSlots = [], saveAction, accountNot
   saveAction?: ConnectedAction;
   accountNotice?: string;
 }) {
-  const { category } = useJourney();
+  const { category, deviceSlots, setDeviceSlots } = useJourney();
+  const matchesHref = "/programs?category=all&match=schedule";
   return (
     <AvailabilityPlanner
       termsHref="/terms"
       profileHref="/profile?next=%2Fplanner"
       programsHref={`/programs?category=${category}`}
       homeLabel="Back to home"
-      draftSlots={saveAction ? initialSlots : undefined}
+      draftSlots={saveAction ? initialSlots : deviceSlots ?? undefined}
+      matchesHref={saveAction ? undefined : matchesHref}
+      onDraftChange={saveAction ? undefined : setDeviceSlots}
       deviceStorage={!saveAction}
       accountNotice={accountNotice}
       renderProfileSave={saveAction && (slots => (
-        <ConnectedForm action={saveAction} label="Save availability to my profile">
+        <ConnectedForm action={saveAction} label="Save hours and find programs" successHref={slots.length ? matchesHref : undefined}>
           <input type="hidden" name="slots" value={JSON.stringify(slots)} />
-          <p className={styles.note}>Use your saved hours to find programs that fit your schedule.</p>
+          <p className={styles.note}>Your hours are saved in your private profile.</p>
         </ConnectedForm>
       ))}
     />

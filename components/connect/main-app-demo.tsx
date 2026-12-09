@@ -98,7 +98,7 @@ export function MainAppDemoAccountControls({ profileActive = false }: { profileA
 export function MainAppDemoPlanner() {
   const { calendarDraft, changeCalendarDraft } = useMainAppDemo();
   const { category } = useJourney();
-  return <AvailabilityPlanner termsHref="/terms?from=planner" profileHref={profileHref("/planner")} programsHref={`/programs?category=${category}`} homeLabel="Back to home" draftSlots={calendarDraft ?? undefined}
+  return <AvailabilityPlanner termsHref="/terms?from=planner" profileHref={profileHref("/planner")} programsHref={`/programs?category=${category}`} matchesHref="/programs?category=all&match=schedule" homeLabel="Back to home" draftSlots={calendarDraft ?? undefined}
     onDraftChange={changeCalendarDraft} />;
 }
 

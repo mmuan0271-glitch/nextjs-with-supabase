@@ -1,3 +1,5 @@
+import { BookmarkProvider } from "@/components/connect/bookmarks";
+import { programBookmarkScope } from "@/lib/bookmark-scope";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
@@ -10,7 +12,7 @@ import { ConnectedPrograms } from "@/components/connect/connected-mvp";
 // Never put a restricted program name in metadata before eligibility is checked.
 export const metadata: Metadata = {title: `Program details · ConnectPHL${IS_MAIN_APP_TERMS_DEMO ? " preview" : ""}`};
 
-async function VisibleProgramDetail({params}: {params: Promise<{id: string}>}) {
+async function VisibleProgramDetailContent({params}: {params: Promise<{id: string}>}) {
   const {id} = await params;
   if (!IS_MAIN_APP_TERMS_DEMO) {
     const resource = findPublicResource(id);
@@ -21,6 +23,11 @@ async function VisibleProgramDetail({params}: {params: Promise<{id: string}>}) {
   const program = findVisibleProgram(id, profile);
   if (!program) notFound();
   return <ProgramDetail program={program} canReport={!!profile} />;
+}
+
+async function VisibleProgramDetail(props: { params: Promise<{id: string}> }) {
+  const scope = await programBookmarkScope();
+  return <BookmarkProvider scope={scope}><VisibleProgramDetailContent {...props} /></BookmarkProvider>;
 }
 
 export default function ProgramDetailPage({params}: {params: Promise<{id: string}>}) {

@@ -23,7 +23,7 @@ export function journeyReturn(value: unknown): JourneyReturn | undefined {
     const category = url.searchParams.get("category");
     const id = category === "all" || category === "opportunities" || category === "activities" ? category : "education";
     const label = id === "all" ? "all categories" : CATEGORY_LABELS[id];
-    return { href: programSearchHref(id, programSearch(url.searchParams.get("q"), url.searchParams.get("match"))), label: `Back to ${label}`, action: `See ${label.toLowerCase()} matches` };
+    return { href: programSearchHref(id, programSearch(url.searchParams.get("q"), url.searchParams.get("match"), url.searchParams.get("filters"))), label: `Back to ${label}`, action: `See ${label.toLowerCase()} matches` };
   }
   const fixed: Record<string, [string, string]> = {
     "/home": ["Back to home", "Choose a category"],

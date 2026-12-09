@@ -16,7 +16,7 @@ export function GuestHomeFallback() {
       <div className={styles.heroCopy}>
         <h1>Find programs in <span>Philadelphia</span></h1>
         <p className={styles.introduction}>Tutoring, internships, and activities for students.</p>
-        <form action="/programs" method="get" role="search" className={styles.searchForm}><input name="category" type="hidden" value="all" /><div className={styles.searchBox}><Search size={22} aria-hidden="true" /><label className="sr-only" htmlFor="guest-search">Search programs</label><input id="guest-search" type="search" name="q" maxLength={100} placeholder="Try tutoring or soccer" /><button type="submit">Search</button></div></form>
+        <form action="/programs" method="get" role="search" className={styles.searchForm}><input name="category" type="hidden" value="all" /><div className={styles.searchBox}><Search size={22} aria-hidden="true" /><label className="sr-only" htmlFor="guest-search">Search programs</label><input id="guest-search" type="search" name="q" maxLength={100} placeholder="Try tutoring or music" /><button type="submit">Search</button></div></form>
         <p className={styles.guest}>Free to browse. No account needed.</p>
         <Link href="/tutorial" className={styles.tourLink}>Take the app tour <ArrowRight size={16} aria-hidden="true" /></Link>
       </div>

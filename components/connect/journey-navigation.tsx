@@ -11,7 +11,8 @@ import { JourneyGuide } from "./journey-guide";
 
 const JourneyContext = createContext<{
   category: JourneyCategory; setCategory: (category: JourneyCategory) => void;
-}>({ category: "education", setCategory: () => {} });
+  deviceSlots: string[] | null; setDeviceSlots: (slots: string[]) => void;
+}>({ category: "education", setCategory: () => {}, deviceSlots: null, setDeviceSlots: () => {} });
 
 export function useJourney() { return useContext(JourneyContext); }
 
@@ -31,7 +32,7 @@ function MainNavigation() {
   const selected = params.get("category");
   const currentCategory = selected === "all" || selected === "education" || selected === "opportunities" || selected === "activities"
     ? selected : "all";
-  const results = path === "/programs" ? programSearchHref(currentCategory, programSearch(params.get("q"), params.get("match"))) : undefined;
+  const results = path === "/programs" ? programSearchHref(currentCategory, programSearch(params.get("q"), params.get("match"), params.get("filters"))) : undefined;
   const template = params.get("template");
   const profileReturn = results ?? (path === "/study-groups/new" && template
     ? `${path}?${new URLSearchParams({ template })}` : path);
@@ -60,7 +61,8 @@ function MainNavigation() {
 
 export function JourneyShell({ children }: { children: ReactNode }) {
   const [category, setCategory] = useState<JourneyCategory>("education");
-  return <JourneyContext.Provider value={{ category, setCategory }}>
+  const [deviceSlots, setDeviceSlots] = useState<string[] | null>(null);
+  return <JourneyContext.Provider value={{ category, setCategory, deviceSlots, setDeviceSlots }}>
     <div>
       <Suspense fallback={null}><MainNavigation /></Suspense>
       <div className={styles.content}><Suspense fallback={null}><JourneyGuide /></Suspense>{children}</div>

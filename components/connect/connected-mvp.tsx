@@ -7,9 +7,12 @@ import { createClient } from "@/lib/supabase/server";
 import { ProfileError } from "@/lib/profiles/validation";
 import { loadSensitiveAgreement, loadSmartProfile } from "@/lib/profiles/repository";
 import { accountAccess, groupSummaries } from "@/lib/mvp/application";
-import { browsePrograms, getProgram, listReports, loadAvailability, MvpDataError, studyGroupDetails, type ProgramRecord } from "@/lib/mvp/repository";
+import { browsePrograms, getProgram, listReports, loadAvailability, loadProgramTimes, MvpDataError, studyGroupDetails, type ProgramRecord } from "@/lib/mvp/repository";
 import { createGroupAction, groupAction, moderationAction, reportAction, saveAvailabilityAction, saveProfileAction, withdrawProfileAction } from "@/lib/mvp/actions";
 import { CATEGORY_LABELS, profileBrowseHref, profileHref, type JourneyReturn } from "@/lib/journey";
+import { ListingFacts } from "./listing-facts";
+import { ProgramSave } from "./bookmarks";
+import { programFilterTags, programSchedule, type ProgramTime } from "@/lib/program-times";
 import { BackToPrograms, ProgramLink } from "./program-links";
 import { ConnectedForm, ConnectedGroupFields, ConnectedPlannerForm, type ConnectedAction } from "./connected-forms";
 import { ProgramTabs } from "./program-tabs";
@@ -22,6 +25,7 @@ import { AgreementBody } from "./agreement-body";
 import { MatchingPreferencesEditor } from "./matching-preferences";
 import { saveMatchingPreferencesAction } from "@/lib/mvp/actions";
 import {ProgramOptions} from "./program-options";
+import { StudyGroupGuide } from "./study-group-guide";
 import {StudyGroupStarters} from "./study-group-starters";
 import {studyGroupStarter} from "@/lib/study-group-starters";
 import {STUDY_RESOURCES,type StudyResource} from "@/lib/study-resources";
@@ -44,7 +48,7 @@ function ProfileGate({ signedIn, next }: { signedIn: boolean; next: string }) {
   return (
     <ConnectedFrame>
       <h1>Study groups</h1>
-      <p className={styles.intro}>{signedIn ? "Review your Smart Profile to see groups for your grade." : "Sign in and set up your Smart Profile to find or start a group."}</p>
+      <StudyGroupGuide signedIn={signedIn} />
       <div className={styles.actions}>
         <Link className={styles.button} href={signedIn ? profileHref(next, true) : accountHref("login", profileHref(next))}>{signedIn ? "Review Smart Profile" : "Sign in"}</Link>
         {!signedIn && <Link className={styles.link} href={accountHref("sign-up", profileHref(next))}>Create account</Link>}
@@ -202,37 +206,43 @@ function SafeExternalLink({ href, children }: { href: string; children: ReactNod
   catch { return null; }
   return <a className={styles.link} href={href} target="_blank" rel="noopener noreferrer">{children}</a>;
 }
-function ProgramFacts({ program: p, compact = false }: { program: ProgramRecord; compact?: boolean }) {
-  const cost = p.cost_kind === "free" ? "Free" : p.cost_amount === null ? "Check with provider" : `$${p.cost_amount}`;
-  return <><dl className={styles.list}><div><dt>Cost</dt><dd>{cost}{!compact && ` · ${p.cost_details}`}</dd></div>
-    <div><dt>Age</dt><dd>{p.minimum_age === 0 && p.maximum_age === null ? "No minimum listed" : `${p.minimum_age}${p.maximum_age === null ? "+" : `–${p.maximum_age}`}`}</dd></div>
-    {!compact && <>
-      <div><dt>Grade</dt><dd>{p.minimum_grade ?? "Any"}{p.maximum_grade === null ? "" : `–${p.maximum_grade}`}</dd></div>
-      {p.minimum_gpa !== null && <div><dt>Minimum GPA</dt><dd>{p.minimum_gpa}</dd></div>}
-      <div><dt>Deadline</dt><dd>{date(p.application_deadline)}</dd></div>
-    </>}
-    <div><dt>Location</dt><dd>{p.delivery_mode.replaceAll("_", " ")}{p.venue_name ? ` · ${p.venue_name}` : ""}{p.venue_zip_code ? ` · ${p.venue_zip_code}` : ""}</dd></div>
-  </dl>{p.residency_warning && <p className={styles.error} role="note"><strong>Residency restriction:</strong> {p.residency_warning}</p>}
-  {p.schedule_match !== null && <p className={styles.note}>{p.schedule_match ? "Fits your saved availability." : "Some sessions fall outside your saved availability."}</p>}</>;
+function ProgramFacts({ program, times, compact = false }: { program: ProgramRecord; times: ProgramTime[]; compact?: boolean }) {
+  const cost = program.cost_kind === "free" ? "Free" : program.cost_amount == null ? "Check with provider" : `$${program.cost_amount}`;
+  const ages = program.minimum_age === 0 && program.maximum_age === null ? "No age limit listed"
+    : `Ages ${program.minimum_age}${program.maximum_age === null ? "+" : `–${program.maximum_age}`}`;
+  const grades = program.minimum_grade != null && program.maximum_grade != null
+    ? `Grades ${program.minimum_grade}–${program.maximum_grade}`
+    : program.minimum_grade != null ? `Grade ${program.minimum_grade}+`
+    : program.maximum_grade != null ? `Through grade ${program.maximum_grade}` : null;
+  const eligibility = [ages, grades, program.minimum_gpa != null ? `GPA ${program.minimum_gpa}+` : null].filter(Boolean).join(" · ");
+  const location = [program.delivery_mode.replaceAll("_", " "), program.venue_name, program.venue_zip_code].filter(Boolean).join(" · ");
+  return <>
+    <ListingFacts className={styles.list} cost={cost} eligibility={eligibility} location={location} schedule={programSchedule(times, compact ? 2 : times.length)} />
+    {!compact && <dl className={styles.list}><div><dt>Cost details</dt><dd>{program.cost_details}</dd></div>
+      <div><dt>Application deadline</dt><dd>{date(program.application_deadline)}</dd></div></dl>}
+    {program.residency_warning && <p className={styles.error} role="note">{program.residency_warning}</p>}
+  </>;
 }
 
-function StudyResourceCard({resource}: {resource: StudyResource}) {
+function StudyResourceCard({ resource }: { resource: StudyResource }) {
   return <article className={styles.card}>
-    <span className={styles.badge}>{resource.local ? "Philadelphia" : "Online resource"}</span>
+    <span className={styles.badge}>{resource.local ? "Philadelphia resource" : "Online resource"}</span>
     <h3><ProgramLink id={resource.id}>{resource.title}</ProgramLink></h3>
     <p>{resource.provider}</p><p>{resource.summary}</p>
-    <dl className={styles.list}>
-      <div><dt>Cost</dt><dd>{resource.local?.cost ?? "Check with provider"}</dd></div>
-      <div><dt>Eligibility</dt><dd>{resource.local?.eligibility ?? "Check with provider"}</dd></div>
-      <div><dt>Location</dt><dd>{resource.local?.location ?? "Online"}</dd></div>
-    </dl>
-    <ProgramLink className={styles.link} id={resource.id} aria-label={`View details for ${resource.title}`}>View details</ProgramLink>
+    <ListingFacts className={styles.list} cost={resource.local?.cost ?? "Check with provider"}
+      eligibility={resource.local?.eligibility ?? "Check with provider"} location={resource.local?.location ?? "Online"}
+      schedule={resource.local ? "Time varies. Check with the provider." : "Explore at your own pace"} />
+    <div className={styles.actions}>
+      <ProgramLink className={styles.link} id={resource.id} aria-label={`View details for ${resource.title}`}>View details</ProgramLink>
+      <ProgramSave id={resource.id} title={resource.title} />
+    </div>
   </article>;
 }
 
 export async function ConnectedPrograms({ category, id, search }: { category: BrowseCategory; id?: string; search?: ProgramSearch }) {
   if (id && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) notFound();
   let programs: ProgramRecord[] = [];
+  let times = new Map<string, ProgramTime[]>();
   let catalogUnavailable = false;
   let actor: { id: string } | null = null;
   let canReport = false;
@@ -241,6 +251,7 @@ export async function ConnectedPrograms({ category, id, search }: { category: Br
     const client = await createClient();
     if (id) { const program = await getProgram(client, id); programs = program ? [program] : []; }
     else programs = await browsePrograms(client, category === "all" ? undefined : category);
+    times = await loadProgramTimes(client, programs);
     const { data } = await client.auth.getUser(); actor = data.user;
     if (actor) {
       canReport = (await accountAccess(client)).canUseProfile;
@@ -258,12 +269,13 @@ export async function ConnectedPrograms({ category, id, search }: { category: Br
     (selected === "all" || resource.category === selected)
     && !programs.some(program => program.application_url === resource.url),
   );
-  const results = <ProgramOptions key={id ?? selected} controls={!id} category={selected} initialSearch={search} items={[
+  const results = <ProgramOptions key={id ?? selected} controls={!id} devicePlan={!actor || !canReport} category={selected} initialSearch={search} items={[
     ...resources.map(resource => ({
       id: resource.id,
       searchText: `${resource.title} ${resource.provider} ${resource.summary} ${resource.local?.kind ?? ""} ${resource.keywords?.join(" ") ?? ""}`,
       interestCount: resource.interests.filter(interest => interests.includes(interest)).length,
       scheduleMatch: null,
+      tags: programFilterTags({ online: !resource.local, afterSchool: /after.school/i.test(resource.local?.kind ?? "") }),
       card: <StudyResourceCard resource={resource} />,
     })),
     ...programs.map(program => ({
@@ -271,20 +283,30 @@ export async function ConnectedPrograms({ category, id, search }: { category: Br
       searchText: `${program.title} ${program.summary} ${program.organization_name} ${program.program_type}`,
       interestCount: Number(program.matching_interest_count),
       scheduleMatch: program.schedule_match,
+      times: times.get(program.program_id),
+      tags: programFilterTags({
+        free: program.cost_kind === "free",
+        online: program.delivery_mode === "online" || program.delivery_mode === "hybrid",
+        times: times.get(program.program_id),
+      }),
       card: <article className={styles.card}>
         {!id && <h3><ProgramLink id={program.program_id}>{program.title}</ProgramLink></h3>}
         <p>{program.organization_name} · {program.program_type.replaceAll("_", " ")}</p>
         <p>{id ? program.summary : program.summary.split(/(?<=\.)\s+/u)[0]}</p>
-        <ProgramFacts program={program} compact={!id} />
+        <ProgramFacts program={program} times={times.get(program.program_id) ?? []} compact={!id} />
         {id ? (
           <>
+            <div className={styles.actions}><ProgramSave id={program.program_id} title={program.title} showSavedLink /></div>
             <SafeExternalLink href={program.source_url}>Read provider information</SafeExternalLink>
             {program.application_url && <SafeExternalLink href={program.application_url}>Visit program website</SafeExternalLink>}
             {canReport && actor
               ? <Report action={reportAction.bind(null, actor.id, { programId: program.program_id })} />
               : <p><Link className={styles.link} href={profileHref(`/programs/${program.program_id}`)}>Set up your profile</Link> to report a concern.</p>}
           </>
-        ) : <ProgramLink className={styles.link} id={program.program_id} aria-label={`View details for ${program.title}`}>View details</ProgramLink>}
+        ) : <div className={styles.actions}>
+          <ProgramLink className={styles.link} id={program.program_id} aria-label={`View details for ${program.title}`}>View details</ProgramLink>
+          <ProgramSave id={program.program_id} title={program.title} />
+        </div>}
       </article>,
     })),
   ]} />;

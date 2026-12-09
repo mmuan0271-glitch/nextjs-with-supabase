@@ -2,6 +2,7 @@ import "server-only";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { requireSupabaseConfig } from "../supabase/config";
 import { isStudentGrade } from "../auth/student-eligibility";
+import type { ProgramTime } from "../program-times";
 
 export type Category = "education" | "opportunities" | "activities";
 export type ProgramRecord = {
@@ -56,6 +57,39 @@ export async function browsePrograms(client: SupabaseClient, category?: Category
   if (!Array.isArray(data)) throw new MvpDataError("Program results are unavailable.", "failed");
   return data as ProgramRecord[];
 }
+/** Uses the same request identity and RLS as the catalog. Only load visible program IDs. */
+export async function loadProgramTimes(client: SupabaseClient, programs: ProgramRecord[]) {
+  const times: Map<string, ProgramTime[]> = new Map();
+  if (!programs.length) return times;
+  const ids = programs.map(program => program.program_id);
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", dateStyle: "short" }).format(new Date());
+  const minutes = (value: string) => {
+    const [hour, minute, second = 0] = value.split(":").map(Number);
+    return hour * 60 + minute + second / 60;
+  };
+  for (let start = 0; start < ids.length; start += 75) {
+    // Page through the rows so an incomplete schedule never looks like a fit.
+    for (let offset = 0; ; offset += 500) {
+      const { data, error } = await client.from("program_sessions")
+        .select("program_id,weekday,starts_at,ends_at,first_date,last_date")
+        .in("program_id", ids.slice(start, start + 75)).order("id").range(offset, offset + 499);
+      if (error) return new Map<string, ProgramTime[]>();
+      for (const row of data ?? []) {
+        if (row.last_date && row.last_date < today) continue;
+        const list = times.get(row.program_id) ?? [];
+        list.push({
+          day: row.weekday, start: minutes(row.starts_at), end: minutes(row.ends_at),
+          firstDate: row.first_date, lastDate: row.last_date,
+        });
+        times.set(row.program_id, list);
+      }
+      if (!data || data.length < 500) break;
+    }
+  }
+  for (const list of times.values()) list.sort((a, b) => a.day - b.day || a.start - b.start);
+  return times;
+}
+
 /** Detail lookup uses the same server-side predicate as the listing, including 18+. */
 export async function getProgram(client: SupabaseClient, id: string): Promise<ProgramRecord | null> {
   uuid(id);

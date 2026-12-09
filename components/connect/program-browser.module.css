@@ -95,3 +95,6 @@
 @media (max-width: 360px) {
   .card h3 { font-size: 21px; }
 }
+
+.cardActions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 18px; }
+.cardActions .detailLink { margin-top: 0; }
