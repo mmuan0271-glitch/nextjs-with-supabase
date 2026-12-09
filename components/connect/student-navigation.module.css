@@ -31,7 +31,7 @@
   color: #073b47;
 }
 
-.link[aria-current] {
+.link[aria-current], .link[data-active], .more[open] > summary {
   background: #dcece7;
   color: #073b47;
 }
@@ -39,10 +39,6 @@
 .link:focus-visible {
   outline: 2px solid #126454;
   outline-offset: 3px;
-}
-
-.shortLabel {
-  display: none;
 }
 
 .count {
@@ -56,15 +52,50 @@
   line-height: 14px;
 }
 
+.more { position: relative; min-width: 0; }
+.more summary { cursor: pointer; list-style: none; }
+.more summary::-webkit-details-marker { display: none; }
+
+.menu {
+  position: absolute;
+  z-index: 1;
+  inset-inline-end: 0;
+  top: calc(100% + 8px);
+  width: min(230px, calc(100vw - 28px));
+  padding: 6px;
+  border: 1px solid #c9dcd2;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 12px 30px #073b4726;
+}
+
+.menu :is(a, button) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  color: #073b47;
+  background: transparent;
+  font-size: 14px;
+  font-weight: 700;
+  text-align: left;
+}
+
+.menu :is(a, button):hover, .menu a[aria-current] { background: #dcece7; }
+.menu :is(a, button):focus-visible { outline: 2px solid #126454; outline-offset: -2px; }
+.account { margin-top: 4px; padding-top: 4px; border-top: 1px solid #dce4da; }
+
 @media (min-width: 761px) and (max-width: 1100px) {
   .link { gap: 5px; padding-inline: 8px; font-size: 12px; }
   .link svg { width: 16px; height: 16px; }
-  .fullLabel { display: none; }
-  .shortLabel { display: inline; }
 }
 
 @media (max-width: 760px) {
   .nav { gap: 2px; }
+  .more { flex: 1 1 0; }
 
   .link {
     flex: 1 1 0;
@@ -78,8 +109,6 @@
     line-height: 1.2;
   }
 
-  .fullLabel { display: none; }
-  .shortLabel { display: inline; }
 
   .count {
     position: absolute;

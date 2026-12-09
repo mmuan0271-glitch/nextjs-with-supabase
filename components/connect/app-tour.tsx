@@ -19,7 +19,7 @@ const steps = [
   {
     target: '[data-tour="bookmark"]',
     title: "Save a program",
-    description: "Use the bookmark button on a featured program to keep it handy.",
+    description: "Tap Save on a featured program to keep it handy.",
   },
   {
     target: "#saved-heading",

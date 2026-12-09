@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { createContext, useContext, useEffect, useState, Suspense, type ReactNode } from "react";
-import { UserRound } from "lucide-react";
 import { profileHref, type JourneyCategory } from "@/lib/journey";
 import { programSearch, programSearchHref } from "@/lib/program-search";
 import { StudentNavigation, type StudentDestination } from "./student-navigation";
@@ -25,14 +24,13 @@ export function RememberCategory({ category }: { category: JourneyCategory }) {
 function MainNavigation() {
   const path = usePathname();
   const params = useSearchParams();
-  const { category } = useJourney();
   const show = ["/programs", "/planner", "/study-groups", "/profile", "/moderation", "/terms"]
     .some(route => path === route || path.startsWith(`${route}/`));
   if (!show) return null;
 
   const selected = params.get("category");
   const currentCategory = selected === "all" || selected === "education" || selected === "opportunities" || selected === "activities"
-    ? selected : "education";
+    ? selected : "all";
   const results = path === "/programs" ? programSearchHref(currentCategory, programSearch(params.get("q"), params.get("match"))) : undefined;
   const template = params.get("template");
   const profileReturn = results ?? (path === "/study-groups/new" && template
@@ -40,6 +38,8 @@ function MainNavigation() {
   const active: StudentDestination | null = path.startsWith("/programs") ? "explore"
     : path === "/planner" ? "week"
     : path.startsWith("/study-groups") || path === "/moderation" ? "groups"
+    : path === "/profile" ? "profile"
+    : path === "/terms" ? "terms"
     : null;
   const profileActive = path === "/profile";
 
@@ -50,13 +50,9 @@ function MainNavigation() {
         <StudentNavigation
           active={active}
           className={styles.links}
-          label="Main navigation"
-          exploreHref={results ?? (active === "explore" ? `/programs?category=${category}` : undefined)}
+          exploreHref={results}
+          profileHref={profileActive ? "/profile" : profileHref(profileReturn)}
         />
-        <Link className={styles.profile} href={profileActive ? "/profile" : profileHref(profileReturn)} aria-current={profileActive ? "page" : undefined} aria-label="Smart Profile">
-          <UserRound size={19} strokeWidth={1.85} aria-hidden="true" />
-          <span>Profile</span>
-        </Link>
       </div>
     </header>
   );

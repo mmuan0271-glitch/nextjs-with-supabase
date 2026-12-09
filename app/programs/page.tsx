@@ -15,7 +15,7 @@ type SearchParams = Promise<{[key: string]: string | string[] | undefined}>;
 
 async function ProgramBrowser({searchParams}: {searchParams: SearchParams}) {
   const query = await searchParams;
-  const category = query.category === "all" ? "all" : normalizeProgramCategory(query.category);
+  const category = (query.category === "all" || query.category === undefined) ? "all" : normalizeProgramCategory(query.category);
   const search = programSearch(query.q, query.match);
   if (!IS_MAIN_APP_TERMS_DEMO) return <ConnectedPrograms category={category} search={search} />;
   const profile = await getDemoEligibilityProfile(),preferences=await getDemoPreferences();

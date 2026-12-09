@@ -10,7 +10,7 @@ import { accountAccess, groupSummaries } from "@/lib/mvp/application";
 import { browsePrograms, getProgram, listReports, loadAvailability, MvpDataError, studyGroupDetails, type ProgramRecord } from "@/lib/mvp/repository";
 import { createGroupAction, groupAction, moderationAction, reportAction, saveAvailabilityAction, saveProfileAction, withdrawProfileAction } from "@/lib/mvp/actions";
 import { CATEGORY_LABELS, profileBrowseHref, profileHref, type JourneyReturn } from "@/lib/journey";
-import { BrandLogo } from "./entry-layout";
+import { BackToPrograms, ProgramLink } from "./program-links";
 import { ConnectedForm, ConnectedGroupFields, ConnectedPlannerForm, type ConnectedAction } from "./connected-forms";
 import { ProgramTabs } from "./program-tabs";
 import { RememberCategory } from "./journey-navigation";
@@ -29,7 +29,6 @@ import type { BrowseCategory, ProgramSearch } from "@/lib/program-search";
 
 export function ConnectedFrame({ children }: { children: ReactNode }) {
   return <div className={styles.page}><div className={styles.frame}>
-    <header className={styles.header}><Link href="/home" className={styles.brand} aria-label="ConnectPHL home"><BrandLogo /></Link><nav className={styles.nav} aria-label="Page navigation"><Link href="/home">Home</Link><Link href="/profile">My profile</Link></nav></header>
     <main className={styles.main}>{children}</main>
     <footer className={styles.footer}><Link href="/terms">Terms &amp; Privacy</Link><Link href="/planner">Plan my week</Link><Link href="/study-groups">Study groups</Link><span>Built by Tech Nova</span></footer>
   </div></div>;
@@ -218,17 +217,16 @@ function ProgramFacts({ program: p, compact = false }: { program: ProgramRecord;
 }
 
 function StudyResourceCard({resource}: {resource: StudyResource}) {
-  const detailsHref = `/programs/${resource.id}`;
   return <article className={styles.card}>
     <span className={styles.badge}>{resource.local ? "Philadelphia" : "Online resource"}</span>
-    <h3><Link href={detailsHref}>{resource.title}</Link></h3>
+    <h3><ProgramLink id={resource.id}>{resource.title}</ProgramLink></h3>
     <p>{resource.provider}</p><p>{resource.summary}</p>
     <dl className={styles.list}>
       <div><dt>Cost</dt><dd>{resource.local?.cost ?? "Check with provider"}</dd></div>
       <div><dt>Eligibility</dt><dd>{resource.local?.eligibility ?? "Check with provider"}</dd></div>
       <div><dt>Location</dt><dd>{resource.local?.location ?? "Online"}</dd></div>
     </dl>
-    <Link className={styles.link} href={detailsHref} aria-label={`View details for ${resource.title}`}>View details</Link>
+    <ProgramLink className={styles.link} id={resource.id} aria-label={`View details for ${resource.title}`}>View details</ProgramLink>
   </article>;
 }
 
@@ -256,21 +254,64 @@ export async function ConnectedPrograms({ category, id, search }: { category: Br
   const selected = id ? programs[0].category_id : category;
   // General public study links are reviewed with the app code. Program
   // enrollment records still come from Supabase and its eligibility predicate.
-  const resources=id?[]:STUDY_RESOURCES.filter(resource=>(selected === "all" || resource.category===selected)&&!programs.some(program=>program.application_url===resource.url));
-  const selectedLabel = selected === "all" ? "All categories" : CATEGORY_LABELS[selected];
-  return <ConnectedFrame>{selected !== "all" && <RememberCategory category={selected} />}<h1>{id ? programs[0].title : "Find your next step."}</h1>
-    <p className={styles.intro}>Explore Education, Opportunities, and Activities. Basic discovery is free and doesn’t require an account.</p>
-    {id ? <Link className={styles.link} href={`/programs?category=${selected}`}>Back to {selectedLabel}</Link> : <ProgramTabs key={selected} category={selected} />}
-    {!id && <h2>{selectedLabel}</h2>}
-    {catalogUnavailable && <p className={styles.note}>Some listings are temporarily unavailable. The public resources below are still available.</p>}
-    <ProgramOptions key={`${id ?? selected}:${search?.query ?? ""}:${search?.match ?? "all"}`} controls={!id} category={selected} initialSearch={search} items={[...resources.map(resource=>({id:resource.id,searchText:`${resource.title} ${resource.provider} ${resource.summary} ${resource.local?.kind ?? ""} ${resource.keywords?.join(" ") ?? ""}`,interestCount:resource.interests.filter(id=>interests.includes(id)).length,scheduleMatch:null,card:<StudyResourceCard resource={resource}/>})),...programs.map(p => ({id:p.program_id,searchText:`${p.title} ${p.summary} ${p.organization_name} ${p.program_type}`,interestCount:Number(p.matching_interest_count),scheduleMatch:p.schedule_match,card:<article className={styles.card} key={p.program_id}>
-      {!id && <h3><Link href={`/programs/${p.program_id}`}>{p.title}</Link></h3>}<p>{p.organization_name} · {p.program_type.replaceAll("_", " ")}</p><p>{id ? p.summary : p.summary.split(/(?<=\.)\s+/u)[0]}</p><ProgramFacts program={p} compact={!id} />
-      {id ? <><SafeExternalLink href={p.source_url}>Read provider information</SafeExternalLink>{p.application_url && <SafeExternalLink href={p.application_url}>Visit program website</SafeExternalLink>}
-        {canReport && actor ? <Report action={reportAction.bind(null, actor.id, { programId: p.program_id })} /> : <p><Link className={styles.link} href={profileHref(`/programs/${p.program_id}`)}>Set up your profile</Link> to report a concern.</p>}</> : <Link className={styles.link} href={`/programs/${p.program_id}`}>View details</Link>}
-    </article>}))]}/>
-    {selected === "education" && <Link className={styles.link} href="/study-groups">Learn together in a study group</Link>}
-    {selected === "education"&&!id&&<StudyGroupStarters/>}
-  </ConnectedFrame>;
+  const resources = id ? [] : STUDY_RESOURCES.filter(resource =>
+    (selected === "all" || resource.category === selected)
+    && !programs.some(program => program.application_url === resource.url),
+  );
+  const results = <ProgramOptions key={id ?? selected} controls={!id} category={selected} initialSearch={search} items={[
+    ...resources.map(resource => ({
+      id: resource.id,
+      searchText: `${resource.title} ${resource.provider} ${resource.summary} ${resource.local?.kind ?? ""} ${resource.keywords?.join(" ") ?? ""}`,
+      interestCount: resource.interests.filter(interest => interests.includes(interest)).length,
+      scheduleMatch: null,
+      card: <StudyResourceCard resource={resource} />,
+    })),
+    ...programs.map(program => ({
+      id: program.program_id,
+      searchText: `${program.title} ${program.summary} ${program.organization_name} ${program.program_type}`,
+      interestCount: Number(program.matching_interest_count),
+      scheduleMatch: program.schedule_match,
+      card: <article className={styles.card}>
+        {!id && <h3><ProgramLink id={program.program_id}>{program.title}</ProgramLink></h3>}
+        <p>{program.organization_name} · {program.program_type.replaceAll("_", " ")}</p>
+        <p>{id ? program.summary : program.summary.split(/(?<=\.)\s+/u)[0]}</p>
+        <ProgramFacts program={program} compact={!id} />
+        {id ? (
+          <>
+            <SafeExternalLink href={program.source_url}>Read provider information</SafeExternalLink>
+            {program.application_url && <SafeExternalLink href={program.application_url}>Visit program website</SafeExternalLink>}
+            {canReport && actor
+              ? <Report action={reportAction.bind(null, actor.id, { programId: program.program_id })} />
+              : <p><Link className={styles.link} href={profileHref(`/programs/${program.program_id}`)}>Set up your profile</Link> to report a concern.</p>}
+          </>
+        ) : <ProgramLink className={styles.link} id={program.program_id} aria-label={`View details for ${program.title}`}>View details</ProgramLink>}
+      </article>,
+    })),
+  ]} />;
+
+  return (
+    <ConnectedFrame>
+      {selected !== "all" && <RememberCategory category={selected} />}
+      {id ? (
+        <>
+          <BackToPrograms className={styles.link} category={selected} />
+          <h1>{programs[0].title}</h1>
+          {results}
+        </>
+      ) : (
+        <>
+          <h1>Browse programs</h1>
+          <ProgramTabs key={selected} category={selected} />
+          <section id="program-results" role="tabpanel" aria-labelledby={`category-${selected}`} tabIndex={0}>
+            <h2 className="mt-5 font-bold">{selected === "all" ? "All programs" : CATEGORY_LABELS[selected]}</h2>
+            {catalogUnavailable && <p className={styles.note}>Some listings are temporarily unavailable. You can still browse the public resources below.</p>}
+            {results}
+          </section>
+          {selected === "education" && <StudyGroupStarters />}
+        </>
+      )}
+    </ConnectedFrame>
+  );
 }
 
 function Report({ action }: { action: ConnectedAction }) {
