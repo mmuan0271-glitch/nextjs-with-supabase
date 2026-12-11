@@ -16,7 +16,7 @@ const tabs: {id: BrowseCategory; label: string}[] = [
 export function ProgramTabs({category}: {category: BrowseCategory}) {
   const router = useRouter();
   const query = useSearchParams();
-  const search = programSearch(query.get("q"), query.get("match"));
+  const search = programSearch(query.get("q"), query.get("match"), query.get("filters"));
   const [focused, setFocused] = useState(tabs.findIndex(tab => tab.id === category));
   const refs = useRef<(HTMLAnchorElement | null)[]>([]);
   function keyDown(event: KeyboardEvent<HTMLAnchorElement>, index: number) {

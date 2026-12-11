@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { BookmarkProvider } from "@/components/connect/bookmarks";
 import { StudentLobby } from "@/components/connect/lobby-screen";
 import { loadHomeData } from "@/lib/homepage-data";
 import { GuestHomeFallback } from "@/components/connect/guest-home-fallback";
@@ -16,5 +17,6 @@ export default function HomePage() {
 }
 
 async function HomeLobby() {
-  return <StudentLobby data={await loadHomeData()} />;
+  const data = await loadHomeData();
+  return <BookmarkProvider scope={data.bookmarkScope}><StudentLobby data={data} /></BookmarkProvider>;
 }

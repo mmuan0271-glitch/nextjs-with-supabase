@@ -55,3 +55,27 @@ test('Group topic survives profile detours; arbitrary template IDs and recursive
  assert.equal(journey.journeyReturn('/study-groups/new?template=https://evil.invalid').href,'/study-groups/new');
  assert.equal(journey.journeyReturn('/auth/login?next='+encodeURIComponent(url)),undefined);
 });
+
+test("Search matches student phrases against known facts without treating unknown costs as free", () => {
+  const { matchesProgram, programSearch, programSearchHref } = load("lib/program-search.ts");
+  const withPhrase = programSearch("free tutor", "all");
+  assert.equal(matchesProgram("Neighborhood tutoring circle", ["free"], withPhrase), true);
+  assert.equal(matchesProgram("Tutoring with a free trial", [], withPhrase), false);
+  assert.equal(matchesProgram("Tutoring", ["free", "after-school"], programSearch("free after school tutoring", "all", "free")), true);
+  assert.equal(matchesProgram("Tutoring", ["free"], programSearch("tutoring", "all", "free,online")), false);
+  assert.equal(programSearchHref("education", programSearch("tutor", "schedule", "free,unknown")), "/programs?category=education&q=tutor&match=schedule&filters=free");
+});
+
+test("Device schedule matching requires every published session and all hours it overlaps", () => {
+  const { fitProgramTimes, programSchedule, programFilterTags } = load("lib/program-times.ts");
+  const times = [
+    { day: 1, start: 15 * 60 + 30, end: 16 * 60 + 30 },
+    { day: 3, start: 16 * 60, end: 17 * 60 },
+  ];
+  assert.deepEqual(programFilterTags({free: true, times}), ["free", "after-school"]);
+  assert.equal(fitProgramTimes([], ["1:15"]), null);
+  assert.equal(fitProgramTimes(times, []), null);
+  assert.equal(fitProgramTimes(times, ["1:16", "3:16"]), false);
+  assert.equal(fitProgramTimes(times, ["1:15", "1:16", "3:16"]), true);
+  assert.match(programSchedule(times), /Monday, 3:30pm–4:30pm ET/);
+});
