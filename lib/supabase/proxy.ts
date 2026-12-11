@@ -86,11 +86,13 @@ export async function updateSession(request: NextRequest) {
     signedIn = false;
   }
 
-  if (!signedIn && requiresSession) {
+  const returningToHome = path === "/" && signedIn;
+  if (returningToHome || (!signedIn && requiresSession)) {
     const url = request.nextUrl.clone();
-    url.pathname = "/auth/login";
+    url.pathname = returningToHome ? "/home" : "/auth/login";
     url.search = "";
     const response = NextResponse.redirect(url);
+    response.headers.set("Cache-Control", "private, no-store");
     supabaseResponse.cookies
       .getAll()
       .forEach((cookie) => response.cookies.set(cookie));
