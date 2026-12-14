@@ -8,6 +8,7 @@ import { SupabaseLoginForm } from "./connect/supabase-login-form";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { accountHref } from "@/lib/auth/journey";
+import { AccountTypeChooser } from "./connect/account-type-chooser";
 
 export function LoginForm({ nextHref, ...props }: React.ComponentPropsWithoutRef<"div"> & { nextHref?: string }) {
   return IS_MAIN_APP_TERMS_DEMO ? <DemoLoginForm nextHref={nextHref} {...props} /> : <SupabaseLoginForm nextHref={nextHref} {...props} />;
@@ -61,22 +62,16 @@ function DemoLoginForm({
             value={SAMPLE_PASSWORD}
             readOnly
             onChange={() => {}}
-            labelAction={
-              <Link href="/auth/forgot-password" className="auth-link">
-                Forgot password?
-              </Link>
-            }
           />
+          <Link href="/auth/forgot-password" className="auth-link inline-flex min-h-11 items-center self-start">Forgot password?</Link>
           <button type="submit" className="auth-primary" disabled={!demo.ready}>
             Sign In
           </button>
         </div>
-        <p className="auth-switch">
+        <div className="auth-switch">
           New to ConnectPHL?{" "}
-          <Link href={accountHref("sign-up", nextHref)} className="auth-link">
-            Create Account
-          </Link>
-        </p>
+          <AccountTypeChooser studentHref={accountHref("sign-up", nextHref)} className="auth-link" label="Create Account" />
+        </div>
         <p className="auth-guest">
           <Link href="/home" className="auth-guest-link" onClick={async event => { event.preventDefault(); if (await demo.signOut()) router.push("/home"); }}>
             Continue as guest

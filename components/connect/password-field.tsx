@@ -13,7 +13,6 @@ type PasswordFieldProps = {
   readOnly?: boolean;
   descriptionId?: string;
   invalid?: boolean;
-  labelAction?: React.ReactNode;
 };
 
 export function PasswordField({
@@ -26,19 +25,13 @@ export function PasswordField({
   readOnly,
   descriptionId,
   invalid,
-  labelAction,
 }: PasswordFieldProps) {
   const [visible, setVisible] = useState(false);
   const Icon = visible ? EyeOff : Eye;
 
   return (
     <div className="auth-field">
-      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-        <label className="auth-label" htmlFor={id}>
-          {label}
-        </label>
-        {labelAction}
-      </div>
+      <label className="auth-label" htmlFor={id}>{label}</label>
       <div className="auth-password-wrap">
         <input
           className="auth-input auth-password-input"

@@ -6,8 +6,9 @@ import { useMainAppDemo } from "@/components/connect/main-app-demo";
 import { IS_MAIN_APP_TERMS_DEMO, SAMPLE_EMAIL, SAMPLE_PASSWORD } from "@/lib/main-app-demo";
 import { SupabaseSignUpForm } from "./connect/supabase-sign-up-form";
 import type { SensitiveAgreement } from "@/lib/profiles/repository";
-import { ShieldCheck } from "lucide-react";
 import styles from "@/components/connect/signup-consent-demo.module.css";
+import { DEMO_AGREEMENT_SECTIONS } from "@/lib/demo-agreement";
+import { SignupAgreement } from "./connect/signup-agreement";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -43,7 +44,6 @@ function DemoSignUpForm({
       setError("Please read and accept the agreement to create your sample account, or continue as a guest.");
       return;
     }
-    demo.createAccount();
     router.replace(`/auth/sign-up-success?${new URLSearchParams({ next: nextHref })}`);
   };
 
@@ -97,19 +97,11 @@ function DemoSignUpForm({
             descriptionId={errorId}
             onChange={() => {}}
           />
-          <section className={styles.agreement} aria-labelledby="signup-agreement-title">
-            <h2 id="signup-agreement-title"><ShieldCheck size={19} aria-hidden="true" />Terms &amp; Privacy Agreement</h2>
-            <p>Your age, grade, and ZIP code would help us find programs that fit you. Learn how your information would be used and protected.</p>
-            <Link href={`/terms?${new URLSearchParams({ from: "signup", next: nextHref })}`} className={styles.readLink}>Read Terms &amp; Privacy</Link>
-            <label className={styles.acceptance} htmlFor="signup-accept-terms">
-              <input id="signup-accept-terms" type="checkbox" disabled={!demo.ready}
-                checked={demo.accepted} aria-required="true" aria-invalid={!!error}
-                aria-describedby={errorId ?? "signup-agreement-hint"}
-                onChange={e => { demo.setAccepted(e.target.checked); setError(null); }} />
-              <span>I have read and agree to the Terms &amp; Privacy and sensitive-data agreement.</span>
-            </label>
-            <p id="signup-agreement-hint" className={styles.hint}>Draft agreement for this preview. Acceptance stays in this session only. You can browse as a guest without accepting.</p>
-          </section>
+          <SignupAgreement accepted={demo.accepted} onChange={accepted => { demo.setAccepted(accepted); setError(null); }}
+            hint="Sample agreement. Your choice stays in this preview session.">
+            <p>Sample wording for this preview.</p>
+            {DEMO_AGREEMENT_SECTIONS.map(section => <section key={section.title}><h3>{section.title}</h3><p>{section.body}</p></section>)}
+          </SignupAgreement>
           {error && (
             <p id="signup-error" className="auth-error" role="alert">
               {error}

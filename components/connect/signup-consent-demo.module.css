@@ -1,8 +1,8 @@
 .fields { display: grid; min-width: 0; gap: 20px; border: 0; padding: 0; margin-top: 24px; }
 .note { margin-top: 16px; padding: 12px 14px; border-radius: 12px; background: #dfe6ee; color: #344e60; font-size: 12px; line-height: 1.7; }
 .agreement { padding: 18px; border: 1px solid #9aabba; border-radius: 16px; background: #f9f9f2; }
-.agreement h2 { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 700; line-height: 1.5; }
-.agreement h2 svg { flex-shrink: 0; }
+.agreement > h2 { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 700; line-height: 1.5; }
+.agreement > h2 svg { flex-shrink: 0; }
 .agreement > p { margin-top: 10px; color: #425661; font-size: 13px; line-height: 1.7; }
 .readLink { display: inline-flex; align-items: center; min-height: 44px; margin-top: 6px; color: #022f40; font-size: 13px; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
 .acceptance { display: flex; align-items: start; gap: 10px; min-height: 44px; margin-top: 10px; font-size: 13px; line-height: 1.7; cursor: pointer; }

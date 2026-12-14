@@ -19,7 +19,6 @@ type DemoState = {
   signedIn: boolean;
   accepted: boolean;
   setAccepted: (accepted: boolean) => void;
-  createAccount: () => void;
   signIn: () => void;
   signOut: () => Promise<boolean>;
   calendarDraft: string[] | null;
@@ -53,7 +52,6 @@ export function MainAppDemoProvider({ children }: { children: ReactNode }) {
   return (
     <MainAppDemoContext.Provider value={{
       ready, signedIn, accepted, setAccepted,
-      createAccount: () => { setSignedIn(true); },
       signIn: () => { setSignedIn(true); }, signOut,
       calendarDraft, changeCalendarDraft,
     }}>
@@ -103,19 +101,20 @@ export function MainAppDemoPlanner() {
 }
 
 export function MainAppDemoSignupSuccess({ nextHref = "/profile" }: { nextHref?: string }) {
-  const { signedIn, accepted, signOut } = useMainAppDemo();
+  const { accepted, signIn, signOut } = useMainAppDemo();
   const router = useRouter();
   return (
     <EntryScreen contentId="signup-complete">
       <AuthFrame backHref={accountHref("login", nextHref)}>
-        <h1 className="auth-heading">{signedIn && accepted ? "You’re ready to explore." : "Try creating an account."}</h1>
-        <p className="auth-intro">{signedIn && accepted
-          ? "Your sample account is ready and your agreement choice is recorded for this preview session."
-          : "Return to Create Account to preview the agreement and checkbox."}</p>
-        <p className={styles.note}>No real account was created and no email was sent. Reloading clears the sample sign-in and agreement choice.</p>
+        <h1 className="auth-heading">{accepted ? "Check your email" : "Try creating an account."}</h1>
+        <p className="auth-intro">{accepted
+          ? "Try the confirmation link a student would receive. It opens Home with the sample account signed in."
+          : "Return to Create Account to review the agreement and try signup."}</p>
+        <p className={styles.note}>Sample confirmation. No email is sent in this preview.</p>
         <div className={styles.actions}>
-          {signedIn && accepted && <Link href={nextHref} className="auth-primary">Set up Smart Profile</Link>}
-          <Link href={signedIn && accepted ? "/home" : accountHref("sign-up", nextHref)} className="auth-guest-link">{signedIn && accepted ? "Choose a category" : "Back to Create Account"}</Link>
+          {accepted
+            ? <button type="button" className="auth-primary" onClick={() => { signIn(); router.replace("/home"); }}>Confirm sample email and open Home</button>
+            : <Link href={accountHref("sign-up", nextHref)} className="auth-guest-link">Back to Create Account</Link>}
           <Link href="/home" className="auth-guest-link" onClick={async event => { event.preventDefault(); if (await signOut()) router.push("/home"); }}>Continue as guest</Link>
         </div>
       </AuthFrame>

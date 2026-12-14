@@ -178,7 +178,7 @@
 
 .actions { display: grid; gap: 11px; margin-top: 25px; }
 
-.actions a {
+.actions > :is(a, button) {
   display: grid;
   min-height: clamp(46px, 4.2vw, 60px);
   place-items: center;
@@ -187,6 +187,7 @@
   font-size: clamp(14px, 1.24vw, 17px);
   font-weight: 700;
   text-align: center;
+  cursor: pointer;
   transition: background-color 150ms ease;
 }
 
@@ -249,5 +250,5 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .actions a { transition: none; }
+  .actions > :is(a, button) { transition: none; }
 }

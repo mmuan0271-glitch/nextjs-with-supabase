@@ -10,6 +10,7 @@ import type { SensitiveAgreement } from "@/lib/profiles/repository";
 import styles from "./signup-consent-demo.module.css";
 import { accountHref } from "@/lib/auth/journey";
 import { AgreementBody } from "./agreement-body";
+import { SignupAgreement } from "./signup-agreement";
 import { StudentRegistrationFields } from "./student-registration-fields";
 import { HIGH_SCHOOL_DATA_AGREEMENT_VERSION, isEligibleStudent, STUDENT_ELIGIBILITY_MESSAGE } from "@/lib/auth/student-eligibility";
 
@@ -69,7 +70,7 @@ export function SupabaseSignUpForm({
           data: agreement.version === HIGH_SCHOOL_DATA_AGREEMENT_VERSION
             ? { connectphl_age: Number(age), connectphl_grade_level: Number(grade) }
             : undefined,
-          emailRedirectTo: `${window.location.origin}/auth/callback?${new URLSearchParams({ next: nextHref })}`,
+          emailRedirectTo: `${window.location.origin}/auth/callback`,
         },
       });
       if (error) throw error;
@@ -92,7 +93,6 @@ export function SupabaseSignUpForm({
       <p className="auth-intro">
         Join ConnectPHL and discover what’s possible.
       </p>
-      <p className="auth-demo-note">After confirming your email, complete your Smart Profile and read the sensitive-data agreement. <Link href="/terms?from=signup" target="_blank" rel="noreferrer" className="auth-link" aria-label="Terms & Privacy, opens in a new tab">Terms &amp; Privacy</Link></p>
       <form method="post" onSubmit={handleSignUp} aria-busy={isLoading}>
         <div className="auth-fields">
           <StudentRegistrationFields age={age} grade={grade} onAgeChange={setAge} onGradeChange={setGrade} />
@@ -135,14 +135,16 @@ export function SupabaseSignUpForm({
             invalid={error === "Passwords do not match"}
             onChange={(e) => setRepeatPassword(e.target.value)}
           />
-          <section className={styles.agreement} aria-label="Terms and privacy agreement">
+          {agreement ? (
+            <SignupAgreement accepted={accepted} onChange={setAccepted} hint="You’ll confirm the current agreement when saving your Smart Profile.">
+              <p><strong>{agreement.title}</strong> · {agreement.version}</p>
+              <AgreementBody title={agreement.title} body={agreement.body} />
+            </SignupAgreement>
+          ) : <section className={styles.agreement} aria-label="Terms and privacy agreement">
             <h2>Terms &amp; Privacy</h2>
-            {agreement ? <>
-              <details><summary>{agreement.title} · {agreement.version}</summary><AgreementBody title={agreement.title} body={agreement.body} /></details>
-              <label className={styles.acceptance}><input type="checkbox" name="acceptSensitiveTerms" required checked={accepted} onChange={event => setAccepted(event.target.checked)} />I have read and agree to this sensitive-data agreement.</label>
-              <p className={styles.hint}>You’ll confirm the current agreement when saving your private Smart Profile.</p>
-            </> : <p role="status">Account creation will open when ConnectPHL publishes its sensitive-data agreement. You can still browse as a guest.</p>}
-          </section>
+            <p role="status">Account creation will open when ConnectPHL publishes its sensitive-data agreement. You can still browse as a guest.</p>
+            <Link href="/terms?from=signup" className={styles.readLink}>Read Terms &amp; Privacy</Link>
+          </section>}
           {error && (
             <p id="signup-error" className="auth-error" role="alert">
               {error}

@@ -23,12 +23,12 @@ baked into the Next.js build, so redeploy after changing them. Keep the current
 production deployment in place until the new deployment is Ready.
 
 In Supabase Authentication settings, enable email/password sign-up if required.
-Set Site URL to your real production app URL, and add each trusted deployment's
-exact `/auth/callback` URL to the redirect allowlist. For example, if the app's
-production domain is still the one shown in the Vercel project:
+Set Site URL to `https://connectphilly.vercel.app`, and add each trusted
+deployment's exact `/auth/callback` URL to the redirect allowlist. Preserve the
+password recovery callback entry.
 
 ```text
-https://nextjs-with-supabase-seven-nu-84.vercel.app/auth/callback
+https://connectphilly.vercel.app/auth/callback
 ```
 
 Also allow `http://localhost:3000/auth/callback` for local development if needed.
@@ -37,27 +37,30 @@ own trusted callback URL and matching public connection settings.
 
 ## Confirmation and password recovery
 
-The default Supabase email links redirect to `/auth/callback?next=/home` for
+The default Supabase email links redirect to `/auth/callback` for
 sign-up or `/auth/callback?next=/auth/update-password` for recovery. The callback
 exchanges the PKCE code for a session and sets browser cookies. Open the email
 link in the same browser/profile that requested it, because the PKCE verifier
 is stored there. Request a fresh link if it expires or that browser state is lost.
 
-If custom email templates use `TokenHash`, the app also supports:
+The proposed **Confirm signup** template in `supabase/release/auth-email-settings.review.json`
+uses the configured Site URL and a one-time token. When approved for release,
+update the confirmation template and subject in Supabase Authentication → Email
+Templates. The production application verifies that token and opens Home with
+a fresh session, including when the email opens in a different browser.
 
 ```text
 {{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=signup
 {{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=recovery
 ```
 
-Only change templates deliberately; existing working templates need not be
-replaced. Recovery confirmations default to the password update form. All
+Recovery confirmations default to the password update form. All
 callback destinations must be local paths; off-site and encoded redirect escape
 attempts are rejected. Callback responses are not cached.
 
 Email-confirmation-enabled sign-up shows confirmation instructions until the
 student verifies their email. If Supabase is explicitly configured to issue a
-session immediately, sign-up instead opens `/home`. Rejected sign-ups stay on
+session immediately, sign-up opens the configured next step. Rejected sign-ups stay on
 the form. Supabase can obscure whether an email is already registered; the
 confirmation page does not promise that an account or email was created.
 
@@ -70,8 +73,8 @@ rather than disabling confirmation to work around delivery errors.
 After the connection settings are active in a Ready deployment:
 
 1. Create an account using a dedicated adult/test email inbox you control.
-2. If confirmation is enabled, open the fresh email link in the same browser.
-3. Confirm `/home` displays `Signed in` and `Sign out`.
+2. Open the fresh confirmation link. With the custom template, also test opening it in a fresh browser profile.
+3. Confirm that Home opens with **Sign out** available under **More**.
 4. Reload `/home` and confirm the session is still recognized.
 5. Sign out; verify that `/protected` redirects to `/auth/login`.
 6. Sign back in using the same email/password. Invalid credentials must keep the

@@ -7,6 +7,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { accountHref } from "@/lib/auth/journey";
+import { AccountTypeChooser } from "./account-type-chooser";
 
 export function SupabaseLoginForm({
   nextHref = "/home",
@@ -78,12 +79,8 @@ export function SupabaseLoginForm({
             value={password}
             descriptionId={errorId}
             onChange={(e) => setPassword(e.target.value)}
-            labelAction={
-              <Link href="/auth/forgot-password" className="auth-link">
-                Forgot password?
-              </Link>
-            }
           />
+          <Link href="/auth/forgot-password" className="auth-link inline-flex min-h-11 items-center self-start">Forgot password?</Link>
           {error && (
             <p id="login-error" className="auth-error" role="alert">
               {error}
@@ -93,12 +90,10 @@ export function SupabaseLoginForm({
             {isLoading ? "Signing in…" : "Sign In"}
           </button>
         </div>
-        <p className="auth-switch">
+        <div className="auth-switch">
           New to ConnectPHL?{" "}
-          <Link href={accountHref("sign-up", nextHref)} className="auth-link">
-            Create Account
-          </Link>
-        </p>
+          <AccountTypeChooser studentHref={accountHref("sign-up", nextHref)} className="auth-link" label="Create Account" />
+        </div>
         <p className="auth-guest">
           <Link href="/home" className="auth-guest-link">
             Continue as guest

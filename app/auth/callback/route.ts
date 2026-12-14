@@ -14,8 +14,8 @@ export async function GET(request: NextRequest) {
   if (code) {
     try {
       const supabase = await createClient();
-      const { error } = await supabase.auth.exchangeCodeForSession(code);
-      if (!error) destination = next;
+      const { data, error } = await supabase.auth.exchangeCodeForSession(code);
+      if (!error && data.session) destination = next;
     } catch {
       destination = getAuthErrorPath(
         "We could not complete sign-in. Please try again or request a new link.",

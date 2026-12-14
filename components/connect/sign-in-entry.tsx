@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Activity, ArrowLeft, BriefcaseBusiness, GraduationCap, UserRound } from "lucide-react";
 import type { ReactNode } from "react";
+import { AccountTypeChooser } from "./account-type-chooser";
 import styles from "./sign-in-entry.module.css";
 
 export function SignInEntry({
@@ -56,9 +57,9 @@ export function AccountChoices({ signInHref, signUpHref }: { signInHref: string;
       <p className={styles.help}>Sign in to discover opportunities selected for Philadelphia students like you.</p>
       <div className={styles.actions}>
         <Link href={signInHref} className={styles.primary}>Sign in</Link>
-        <Link href={signUpHref} className={styles.secondary}>Create account</Link>
+        <AccountTypeChooser studentHref={signUpHref} className={styles.secondary} />
       </div>
-      <p className={styles.note}>Free for students. <Link href="/home">Continue as guest</Link></p>
+      <p className={styles.note}><Link href="/home">Continue as guest</Link> <Link href="/teacher">Teacher portal</Link></p>
     </>
   );
 }

@@ -13,7 +13,7 @@ async function Success({ searchParams }: { searchParams: Query }) {
   const nextHref = signupDestination(typeof query.next === "string" ? query.next : undefined);
   if (!IS_MAIN_APP_TERMS_DEMO) return <EntryScreen contentId="signup-complete"><AuthFrame backHref={accountHref("login", nextHref)}>
     <h1 className="auth-heading">Check your email</h1><p className="auth-intro">Confirm your ConnectPHL account</p>
-    <p>If this email address is eligible for a new account, you’ll receive a confirmation link. Open it in the same browser, then complete your private Smart Profile.</p>
+    <p>If this email address is eligible for a new account, you’ll receive a confirmation link. Open it to confirm your email and go to Home signed in.</p>
     <p className="auth-switch"><Link className="auth-link" href={accountHref("login", nextHref)}>Sign in</Link></p><p className="auth-guest"><Link className="auth-guest-link" href="/home">Continue as guest</Link></p>
   </AuthFrame></EntryScreen>;
   return <MainAppDemoSignupSuccess nextHref={nextHref} />;

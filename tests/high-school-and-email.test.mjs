@@ -43,7 +43,17 @@ test('Interest matches use chosen interests and resource links remain distinct f
 });
 test('Every Auth template identifies ConnectPHL while preserving Supabase secure placeholders',()=>{
  assert.equal(new Set(emails.AUTH_EMAILS.map(e=>e.id)).size,13);
- for(const email of emails.AUTH_EMAILS){const html=emails.authEmailHtml(email);assert.match(email.subject,/ConnectPHL/);assert.ok(!email.subject.includes('{{ .Token }}'));assert.ok(!/<script|onload=|onclick=|<img/i.test(html));assert.match(html,/Team Tech Nova/);assert.equal(html.includes('{{ .ConfirmationURL }}'),!!email.action);assert.equal(html.includes('{{ .Token }}'),!!email.code);}
+ for (const email of emails.AUTH_EMAILS) {
+   const html = emails.authEmailHtml(email);
+   const isConfirmation = email.id === 'confirmation';
+   assert.match(email.subject, /ConnectPHL/);
+   assert.ok(!email.subject.includes('{{ .Token }}'));
+   assert.ok(!/<script|onload=|onclick=|<img/i.test(html));
+   assert.match(html, /Team Tech Nova/);
+   assert.equal(html.includes('{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&amp;type=signup'), isConfirmation);
+   assert.equal(html.includes('{{ .ConfirmationURL }}'), !!email.action && !isConfirmation);
+   assert.equal(html.includes('{{ .Token }}'), !!email.code);
+ }
 });
 test('Email publication settings cannot alter SMTP, login methods, notification toggles or redirects',()=>{
  const settings=emails.authEmailSettings();assert.equal(Object.keys(settings).length,26);assert.ok(Object.keys(settings).every(k=>/^mailer_(subjects|templates)_/.test(k)));assert.ok(!Object.keys(settings).some(k=>/smtp|enabled|site_url|hook|allow_list/.test(k)));
