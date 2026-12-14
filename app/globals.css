@@ -290,6 +290,22 @@
 .entry-shell .auth-password-input {
   padding-right: 56px;
 }
+.auth-password-input::placeholder {
+  color: transparent;
+}
+.auth-password-placeholder {
+  position: absolute;
+  inset: 0 56px 0 16px;
+  display: none;
+  align-items: center;
+  color: #5c6779;
+  font-size: 13px;
+  line-height: 1.2;
+  pointer-events: none;
+}
+.auth-password-input:placeholder-shown + .auth-password-placeholder {
+  display: flex;
+}
 .auth-password-toggle {
   position: absolute;
   top: 5px;

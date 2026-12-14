@@ -1,9 +1,9 @@
 "use client";
 
 import { cn } from "@/lib/utils";
-import { PasswordField } from "@/components/connect/password-field";
+import { PasswordField, SIGNUP_PASSWORD_PLACEHOLDER } from "@/components/connect/password-field";
 import { useMainAppDemo } from "@/components/connect/main-app-demo";
-import { IS_MAIN_APP_TERMS_DEMO, SAMPLE_EMAIL, SAMPLE_PASSWORD } from "@/lib/main-app-demo";
+import { IS_MAIN_APP_TERMS_DEMO, SAMPLE_EMAIL } from "@/lib/main-app-demo";
 import { SupabaseSignUpForm } from "./connect/supabase-sign-up-form";
 import type { SensitiveAgreement } from "@/lib/profiles/repository";
 import { ShieldCheck } from "lucide-react";
@@ -28,6 +28,8 @@ function DemoSignUpForm({
   const [error, setError] = useState<string | null>(null);
   const [age, setAge] = useState("15");
   const [grade, setGrade] = useState("10");
+  const [password, setPassword] = useState("");
+  const [repeatPassword, setRepeatPassword] = useState("");
   const router = useRouter();
   const errorId = error ? "signup-error" : undefined;
 
@@ -82,20 +84,22 @@ function DemoSignUpForm({
             label="Password"
             name="password"
             autoComplete="off"
-            value={SAMPLE_PASSWORD}
-            readOnly
+            placeholder={SIGNUP_PASSWORD_PLACEHOLDER}
+            value={password}
+            required={false}
             descriptionId={errorId}
-            onChange={() => {}}
+            onChange={(e) => setPassword(e.target.value)}
           />
           <PasswordField
             id="signup-confirm-password"
             label="Confirm Password"
             name="confirm-password"
             autoComplete="off"
-            value={SAMPLE_PASSWORD}
-            readOnly
+            placeholder={SIGNUP_PASSWORD_PLACEHOLDER}
+            value={repeatPassword}
+            required={false}
             descriptionId={errorId}
-            onChange={() => {}}
+            onChange={(e) => setRepeatPassword(e.target.value)}
           />
           <section className={styles.agreement} aria-labelledby="signup-agreement-title">
             <h2 id="signup-agreement-title"><ShieldCheck size={19} aria-hidden="true" />Terms &amp; Privacy Agreement</h2>

@@ -3,6 +3,8 @@
 import { Eye, EyeOff } from "lucide-react";
 import { useState } from "react";
 
+export const SIGNUP_PASSWORD_PLACEHOLDER = "Do not enter any private information as your password.";
+
 type PasswordFieldProps = {
   id: string;
   label: string;
@@ -10,6 +12,8 @@ type PasswordFieldProps = {
   autoComplete: "current-password" | "new-password" | "off";
   value: string;
   onChange: React.ChangeEventHandler<HTMLInputElement>;
+  placeholder?: string;
+  required?: boolean;
   readOnly?: boolean;
   descriptionId?: string;
   invalid?: boolean;
@@ -23,6 +27,8 @@ export function PasswordField({
   autoComplete,
   value,
   onChange,
+  placeholder,
+  required = true,
   readOnly,
   descriptionId,
   invalid,
@@ -46,13 +52,17 @@ export function PasswordField({
           name={name}
           type={visible ? "text" : "password"}
           autoComplete={autoComplete}
-          required
+          placeholder={placeholder}
+          required={required}
           value={value}
           onChange={onChange}
           readOnly={readOnly}
           aria-describedby={descriptionId}
           aria-invalid={invalid || undefined}
         />
+        {placeholder && (
+          <span className="auth-password-placeholder" aria-hidden="true">{placeholder}</span>
+        )}
         <button
           type="button"
           className="auth-password-toggle"

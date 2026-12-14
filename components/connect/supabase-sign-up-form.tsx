@@ -2,7 +2,7 @@
 
 import { cn } from "@/lib/utils";
 import { createClient } from "@/lib/supabase/client";
-import { PasswordField } from "@/components/connect/password-field";
+import { PasswordField, SIGNUP_PASSWORD_PLACEHOLDER } from "@/components/connect/password-field";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -120,6 +120,7 @@ export function SupabaseSignUpForm({
             label="Password"
             name="password"
             autoComplete="new-password"
+            placeholder={SIGNUP_PASSWORD_PLACEHOLDER}
             value={password}
             descriptionId={errorId}
             invalid={error === "Use a password with at least 6 characters."}
@@ -130,6 +131,7 @@ export function SupabaseSignUpForm({
             label="Confirm Password"
             name="confirm-password"
             autoComplete="new-password"
+            placeholder={SIGNUP_PASSWORD_PLACEHOLDER}
             value={repeatPassword}
             descriptionId={errorId}
             invalid={error === "Passwords do not match"}
