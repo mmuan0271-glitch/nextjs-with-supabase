@@ -15,6 +15,7 @@ function load(file) {
   return fixture.exports;
 }
 const { signInDestination, signupDestination, accountHref, callbackDestination } = load(path.join(root, "lib/auth/journey.ts"));
+const { authRedirectResponse } = load(path.join(root, "lib/auth/redirect.ts"));
 
 test("Sign-in cannot send users back into an auth gate, callback, or API", () => {
   for (const target of ["/auth/login", "/auth/login?next=/auth/login", "/auth/callback?code=old", "/auth/confirm", "/auth/sign-up-success", "/api/demo/profile", "/unknown-page"]) {
@@ -51,4 +52,13 @@ test("Password recovery keeps its valid destination without allowing callback lo
   assert.equal(callbackDestination("/auth/update-password"), "/auth/update-password");
   assert.equal(callbackDestination("/auth/callback?next=/auth/callback"), "/home");
   assert.equal(signInDestination("/auth/update-password"), "/home");
+});
+test("Auth redirects keep session cookies on the browser's original origin", () => {
+  for (const destination of ["/home", "/auth/update-password"]) {
+    const response = authRedirectResponse(destination);
+    assert.equal(response.status, 303);
+    assert.equal(response.headers.get("location"), destination);
+    assert.equal(response.headers.get("cache-control"), "no-store");
+    assert.equal(response.headers.get("referrer-policy"), "no-referrer");
+  }
 });

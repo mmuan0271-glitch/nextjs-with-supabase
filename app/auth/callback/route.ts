@@ -1,7 +1,7 @@
-import { getAuthErrorPath } from "@/lib/auth/redirect";
+import { authRedirectResponse, getAuthErrorPath } from "@/lib/auth/redirect";
 import { callbackDestination } from "@/lib/auth/journey";
 import { createClient } from "@/lib/supabase/server";
-import { NextResponse, type NextRequest } from "next/server";
+import type { NextRequest } from "next/server";
 
 export async function GET(request: NextRequest) {
   const url = new URL(request.url);
@@ -23,7 +23,5 @@ export async function GET(request: NextRequest) {
     }
   }
 
-  const response = NextResponse.redirect(new URL(destination, url.origin));
-  response.headers.set("Cache-Control", "no-store");
-  return response;
+  return authRedirectResponse(destination);
 }

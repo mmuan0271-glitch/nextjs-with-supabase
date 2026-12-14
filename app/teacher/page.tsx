@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { unstable_rethrow } from "next/navigation";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { SignInEntry } from "@/components/connect/sign-in-entry";
 import { TeacherPortalPreview } from "@/components/connect/teacher-portal-preview";
@@ -23,6 +24,7 @@ function TeacherWorkspace() {
 }
 
 async function ConnectedTeacherPortal() {
+  await connection();
   try {
     const client = await createClient();
     const { data: identity, error: identityError } = await client.auth.getUser();

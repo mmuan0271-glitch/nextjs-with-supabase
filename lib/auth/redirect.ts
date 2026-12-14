@@ -47,3 +47,15 @@ export function getSafeRedirectPath(
 export function getAuthErrorPath(message: string): string {
   return `/auth/error?${new URLSearchParams({ error: message })}`;
 }
+
+/** The caller supplies a validated local path. Keep the browser on the origin that set its session cookie. */
+export function authRedirectResponse(destination: string) {
+  return new Response(null, {
+    status: 303,
+    headers: {
+      Location: destination,
+      "Cache-Control": "no-store",
+      "Referrer-Policy": "no-referrer",
+    },
+  });
+}

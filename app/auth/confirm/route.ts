@@ -1,8 +1,8 @@
-import { getAuthErrorPath } from "@/lib/auth/redirect";
+import { authRedirectResponse, getAuthErrorPath } from "@/lib/auth/redirect";
 import { callbackDestination } from "@/lib/auth/journey";
 import { createClient } from "@/lib/supabase/server";
 import { type EmailOtpType } from "@supabase/supabase-js";
-import { NextResponse, type NextRequest } from "next/server";
+import type { NextRequest } from "next/server";
 
 const emailOtpTypes: ReadonlySet<string> = new Set([
   "signup",
@@ -38,7 +38,5 @@ export async function GET(request: NextRequest) {
     }
   }
 
-  const response = NextResponse.redirect(new URL(destination, url.origin));
-  response.headers.set("Cache-Control", "no-store");
-  return response;
+  return authRedirectResponse(destination);
 }
