@@ -13,7 +13,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import type { SensitiveAgreement } from "@/lib/profiles/repository";
 import styles from "./signup-consent-demo.module.css";
-import { accountHref } from "@/lib/auth/journey";
+import { accountHref, SIGNUP_TERMS_URL } from "@/lib/auth/journey";
 import { AgreementBody } from "./agreement-body";
 import { StudentRegistrationFields } from "./student-registration-fields";
 import { HIGH_SCHOOL_DATA_AGREEMENT_VERSION, isEligibleStudent, STUDENT_ELIGIBILITY_MESSAGE } from "@/lib/auth/student-eligibility";
@@ -147,7 +147,12 @@ export function SupabaseSignUpForm({
             onChange={(e) => setRepeatPassword(e.target.value)}
           />
           <section className={styles.agreement} aria-label="Terms and privacy agreement">
-            <h2>Terms &amp; Privacy</h2>
+            <h2>
+              <a href={SIGNUP_TERMS_URL} target="_blank" rel="noreferrer" className="auth-link underline underline-offset-4"
+                aria-label="Terms & Privacy, opens in a new tab">
+                Terms &amp; Privacy
+              </a>
+            </h2>
             {agreement ? <>
               <details><summary>{agreement.title} · {agreement.version}</summary><AgreementBody title={agreement.title} body={agreement.body} /></details>
               <label className={styles.acceptance}><input type="checkbox" name="acceptSensitiveTerms" required checked={accepted} onChange={event => setAccepted(event.target.checked)} />I have read and agree to this sensitive-data agreement.</label>

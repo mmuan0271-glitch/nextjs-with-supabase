@@ -16,7 +16,7 @@ import styles from "@/components/connect/signup-consent-demo.module.css";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { accountHref } from "@/lib/auth/journey";
+import { accountHref, SIGNUP_TERMS_URL } from "@/lib/auth/journey";
 import { StudentRegistrationFields } from "./connect/student-registration-fields";
 import { isEligibleStudent, STUDENT_ELIGIBILITY_MESSAGE } from "@/lib/auth/student-eligibility";
 
@@ -117,7 +117,13 @@ function DemoSignUpForm({
             onChange={(e) => setRepeatPassword(e.target.value)}
           />
           <section className={styles.agreement} aria-labelledby="signup-agreement-title">
-            <h2 id="signup-agreement-title"><ShieldCheck size={19} aria-hidden="true" />Terms &amp; Privacy Agreement</h2>
+            <h2 id="signup-agreement-title">
+              <ShieldCheck size={19} aria-hidden="true" />
+              <a href={SIGNUP_TERMS_URL} target="_blank" rel="noreferrer" className="auth-link underline underline-offset-4"
+                aria-label="Terms & Privacy Agreement, opens in a new tab">
+                Terms &amp; Privacy Agreement
+              </a>
+            </h2>
             <p>Your age, grade, and ZIP code would help us find programs that fit you. Learn how your information would be used and protected.</p>
             <Link href={`/terms?${new URLSearchParams({ from: "signup", next: nextHref })}`} className={styles.readLink}>Read Terms &amp; Privacy</Link>
             <label className={styles.acceptance} htmlFor="signup-accept-terms">
