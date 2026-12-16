@@ -321,6 +321,20 @@
 .auth-password-toggle:hover {
   background: #dcece7;
 }
+.auth-password-requirements {
+  display: grid;
+  gap: 4px;
+  color: #425661;
+  font-size: 14px;
+}
+.auth-password-requirements li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.auth-password-requirements li[data-met="true"] {
+  color: #21613e;
+}
 .auth-form .auth-primary {
   width: 100%;
   margin-top: 26px;

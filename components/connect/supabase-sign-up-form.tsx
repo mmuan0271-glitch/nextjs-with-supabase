@@ -2,7 +2,12 @@
 
 import { cn } from "@/lib/utils";
 import { createClient } from "@/lib/supabase/client";
-import { PasswordField, SIGNUP_PASSWORD_PLACEHOLDER } from "@/components/connect/password-field";
+import {
+  meetsSignupPasswordRequirements,
+  PasswordField,
+  SIGNUP_PASSWORD_PLACEHOLDER,
+  SIGNUP_PASSWORD_REQUIREMENTS_ERROR,
+} from "@/components/connect/password-field";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -48,14 +53,14 @@ export function SupabaseSignUpForm({
       return;
     }
 
-    if (password !== repeatPassword) {
-      setError("Passwords do not match");
+    if (!meetsSignupPasswordRequirements(password)) {
+      setError(SIGNUP_PASSWORD_REQUIREMENTS_ERROR);
       setIsLoading(false);
       return;
     }
 
-    if (password.length < 6) {
-      setError("Use a password with at least 6 characters.");
+    if (password !== repeatPassword) {
+      setError("Passwords do not match");
       setIsLoading(false);
       return;
     }
@@ -122,9 +127,13 @@ export function SupabaseSignUpForm({
             autoComplete="new-password"
             placeholder={SIGNUP_PASSWORD_PLACEHOLDER}
             value={password}
+            showSignupRequirements
             descriptionId={errorId}
-            invalid={error === "Use a password with at least 6 characters."}
-            onChange={(e) => setPassword(e.target.value)}
+            invalid={error === SIGNUP_PASSWORD_REQUIREMENTS_ERROR}
+            onChange={(e) => {
+              setPassword(e.target.value);
+              if (error === SIGNUP_PASSWORD_REQUIREMENTS_ERROR) setError(null);
+            }}
           />
           <PasswordField
             id="signup-confirm-password"

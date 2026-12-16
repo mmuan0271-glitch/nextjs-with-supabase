@@ -1,7 +1,12 @@
 "use client";
 
 import { cn } from "@/lib/utils";
-import { PasswordField, SIGNUP_PASSWORD_PLACEHOLDER } from "@/components/connect/password-field";
+import {
+  meetsSignupPasswordRequirements,
+  PasswordField,
+  SIGNUP_PASSWORD_PLACEHOLDER,
+  SIGNUP_PASSWORD_REQUIREMENTS_ERROR,
+} from "@/components/connect/password-field";
 import { useMainAppDemo } from "@/components/connect/main-app-demo";
 import { IS_MAIN_APP_TERMS_DEMO, SAMPLE_EMAIL } from "@/lib/main-app-demo";
 import { SupabaseSignUpForm } from "./connect/supabase-sign-up-form";
@@ -14,6 +19,8 @@ import { useState } from "react";
 import { accountHref } from "@/lib/auth/journey";
 import { StudentRegistrationFields } from "./connect/student-registration-fields";
 import { isEligibleStudent, STUDENT_ELIGIBILITY_MESSAGE } from "@/lib/auth/student-eligibility";
+
+const AGREEMENT_ERROR = "Please read and accept the agreement to create your sample account, or continue as a guest.";
 
 export function SignUpForm({ agreement, nextHref = "/profile", ...props }: React.ComponentPropsWithoutRef<"div"> & { agreement?: SensitiveAgreement | null; nextHref?: string }) {
   return IS_MAIN_APP_TERMS_DEMO ? <DemoSignUpForm nextHref={nextHref} {...props} /> : <SupabaseSignUpForm agreement={agreement ?? null} nextHref={nextHref} {...props} />;
@@ -42,7 +49,11 @@ function DemoSignUpForm({
       return;
     }
     if (!demo.accepted) {
-      setError("Please read and accept the agreement to create your sample account, or continue as a guest.");
+      setError(AGREEMENT_ERROR);
+      return;
+    }
+    if (!meetsSignupPasswordRequirements(password)) {
+      setError(SIGNUP_PASSWORD_REQUIREMENTS_ERROR);
       return;
     }
     demo.createAccount();
@@ -86,9 +97,13 @@ function DemoSignUpForm({
             autoComplete="off"
             placeholder={SIGNUP_PASSWORD_PLACEHOLDER}
             value={password}
-            required={false}
+            showSignupRequirements
             descriptionId={errorId}
-            onChange={(e) => setPassword(e.target.value)}
+            invalid={error === SIGNUP_PASSWORD_REQUIREMENTS_ERROR}
+            onChange={(e) => {
+              setPassword(e.target.value);
+              if (error === SIGNUP_PASSWORD_REQUIREMENTS_ERROR) setError(null);
+            }}
           />
           <PasswordField
             id="signup-confirm-password"
@@ -107,8 +122,8 @@ function DemoSignUpForm({
             <Link href={`/terms?${new URLSearchParams({ from: "signup", next: nextHref })}`} className={styles.readLink}>Read Terms &amp; Privacy</Link>
             <label className={styles.acceptance} htmlFor="signup-accept-terms">
               <input id="signup-accept-terms" type="checkbox" disabled={!demo.ready}
-                checked={demo.accepted} aria-required="true" aria-invalid={!!error}
-                aria-describedby={errorId ?? "signup-agreement-hint"}
+                checked={demo.accepted} aria-required="true" aria-invalid={error === AGREEMENT_ERROR}
+                aria-describedby={error === AGREEMENT_ERROR ? errorId : "signup-agreement-hint"}
                 onChange={e => { demo.setAccepted(e.target.checked); setError(null); }} />
               <span>I have read and agree to the Terms &amp; Privacy and sensitive-data agreement.</span>
             </label>
