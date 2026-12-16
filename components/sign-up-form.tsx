@@ -95,7 +95,7 @@ function DemoSignUpForm({
             label="Confirm Password"
             name="confirm-password"
             autoComplete="off"
-            placeholder={SIGNUP_PASSWORD_PLACEHOLDER}
+            placeholder="Re-enter your password"
             value={repeatPassword}
             required={false}
             descriptionId={errorId}

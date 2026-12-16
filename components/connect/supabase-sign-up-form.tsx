@@ -131,7 +131,7 @@ export function SupabaseSignUpForm({
             label="Confirm Password"
             name="confirm-password"
             autoComplete="new-password"
-            placeholder={SIGNUP_PASSWORD_PLACEHOLDER}
+            placeholder="Re-enter your password"
             value={repeatPassword}
             descriptionId={errorId}
             invalid={error === "Passwords do not match"}
