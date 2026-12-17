@@ -37,6 +37,7 @@ export async function updateSession(request: NextRequest) {
     path === "/" ||
     path === "/home" ||
     path === "/teacher" ||
+    path === "/admin/teachers" ||
     path === "/programs" || path.startsWith("/programs/") ||
     path === "/profile" || path === "/terms" ||
     path === "/study-groups" || path.startsWith("/study-groups/") ||

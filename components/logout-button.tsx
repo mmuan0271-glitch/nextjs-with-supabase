@@ -8,10 +8,12 @@ import { useState } from "react";
 export function LogoutButton({
   className,
   label = "Sign out",
+  teacherSession = false,
   onError,
 }: {
   className?: string;
   label?: string;
+  teacherSession?: boolean;
   onError?: (message: string) => void;
 }) {
   const router = useRouter();
@@ -24,6 +26,10 @@ export function LogoutButton({
     setError(null);
     try {
       const supabase = createClient();
+      if (teacherSession) {
+        const { error } = await supabase.rpc("revoke_teacher_session");
+        if (error) throw error;
+      }
       const { error } = await supabase.auth.signOut({ scope: "local" });
       if (error) throw error;
       router.push("/home");

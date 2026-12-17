@@ -102,3 +102,27 @@ by these authentication changes.
 The Supabase MCP server gives an authorized developer access to Supabase tools;
 it does not configure the app's runtime connection. A Vercel token is only needed
 for automated Vercel management, not for students to authenticate.
+
+## Teacher access and administrator review
+
+The teacher portal uses the additive migration
+`supabase/migrations/202612170001_teacher_portal_access.sql`. Provision educator
+accounts through a trusted Supabase Auth invitation or admin account setup using
+a verified school email. Educators confirm the address and set a password before
+review. The public student signup does not assign teacher or administrator
+rights.
+
+An existing ConnectPHL staff account with the `admin` role can use
+`/admin/teachers`. Verify the educator independently with their school before
+approving the confirmed account. Denying or revoking access clears portal grants
+and outstanding code attempts. The administrator role is assigned through
+trusted database administration. The existing moderator role handles study-group
+and report moderation.
+
+Before activating teacher sign-in, configure the server-only
+`SUPABASE_SECRET_KEY` (or the legacy `SUPABASE_SERVICE_ROLE_KEY`) and the
+**Magic Link** email template from the review settings so the message contains
+`{{ .Token }}`. Use the Supabase code length of six digits and test delivery
+using an approved test account. The teacher portal checks approval against the
+current school email and requires password plus a code for the exact session.
+Teacher access adds no moderation or student-record permissions.

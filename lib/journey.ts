@@ -31,6 +31,7 @@ export function journeyReturn(value: unknown): JourneyReturn | undefined {
     "/study-groups": ["Back to study groups", "Explore study groups"],
     "/study-groups/new": ["Back to group setup", "Continue creating your group"],
     "/moderation": ["Back to moderator preview", "Open moderator preview"],
+    "/admin/teachers": ["Back to teacher access review", "Review teacher access"],
   };
   if (fixed[path]) return { href: path, label: fixed[path][0], action: fixed[path][1] };
   if (/^\/programs\/[a-zA-Z0-9-]{1,80}$/.test(path)) return { href: path, label: "Back to program", action: "Return to this program" };

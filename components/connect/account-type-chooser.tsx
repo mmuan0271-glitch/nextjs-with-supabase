@@ -23,7 +23,7 @@ export function AccountTypeChooser({ studentHref, className, label = "Create acc
       </Link>
       <Link href="/teacher" aria-label="Teacher account" onClick={closeChooser}>
         <School size={22} aria-hidden="true" />
-        <span><strong>Teacher account</strong><small>Open the teacher portal. School or administrator approval is required.</small></span>
+        <span><strong>Teacher account</strong><small>Sign in with an approved school account.</small></span>
       </Link>
     </div>
   </AuthDialog>;

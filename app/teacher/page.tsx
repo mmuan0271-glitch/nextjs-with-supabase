@@ -3,33 +3,47 @@ import Link from "next/link";
 import { unstable_rethrow } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { SignInEntry } from "@/components/connect/sign-in-entry";
+import { ArrowUpRight, BookOpen, BriefcaseBusiness, Palette } from "lucide-react";
+import { TeacherPortalShell } from "@/components/connect/teacher-portal-shell";
+import { TeacherPortalSignIn } from "@/components/connect/teacher-portal-sign-in";
 import { TeacherPortalPreview } from "@/components/connect/teacher-portal-preview";
+import { LogoutButton } from "@/components/logout-button";
 import { IS_MAIN_APP_TERMS_DEMO } from "@/lib/main-app-demo";
 import { createClient } from "@/lib/supabase/server";
-import { CATEGORY_LABELS } from "@/lib/journey";
+import styles from "@/components/connect/teacher-portal.module.css";
 
-export const metadata: Metadata = { title: "Teacher portal · ConnectPHL" };
+export const metadata: Metadata = { title: "Teacher portal · ConnectPHL", robots: { index: false, follow: false } };
+
+const categories = [
+  { id: "education", title: "Education", description: "Tutoring, test prep and academic support", icon: BookOpen },
+  { id: "opportunities", title: "Opportunities", description: "Internships, scholarships and mentorships", icon: BriefcaseBusiness },
+  { id: "activities", title: "Activities", description: "Clubs, arts, sports and after-school programs", icon: Palette },
+] as const;
 
 function TeacherWorkspace() {
-  return <div className="auth-form">
-    <h1 className="auth-heading">Teacher portal</h1>
-    <p className="auth-intro">Find Philadelphia programs to recommend to your students.</p>
-    <ul className="mt-5 grid gap-2">
-      {Object.entries(CATEGORY_LABELS).map(([id, label]) => <li key={id}>
-        <Link className="auth-link inline-flex min-h-11 items-center font-bold" href={`/programs?category=${id}`}>Browse {label}</Link>
-      </li>)}
-    </ul>
+  return <div>
+    <h1 className={styles.heading}>Teacher portal</h1>
+    <p className={styles.intro}>Find Philadelphia programs to recommend to your students.</p>
+    <nav className={styles.programs} aria-label="Program categories">
+      {categories.map(({ id, title, description, icon: Icon }) =>
+        <Link key={id} className={`${styles.card} ${styles.category}`} href={`/programs?category=${id}`}>
+          <strong><Icon size={21} aria-hidden="true" />{title}<ArrowUpRight size={16} aria-hidden="true" /></strong>
+          <span>{description}</span>
+        </Link>
+      )}
+    </nav>
+    {!IS_MAIN_APP_TERMS_DEMO && <div className="mt-6"><LogoutButton className={styles.button} teacherSession /></div>}
   </div>;
 }
 
 async function ConnectedTeacherPortal() {
   await connection();
+  let signedIn = false;
   try {
     const client = await createClient();
     const { data: identity, error: identityError } = await client.auth.getUser();
-    if (!identityError && identity.user) {
-      // The broker verifies the current session and the administrator's approval.
+    signedIn = !identityError && !!identity.user;
+    if (signedIn) {
       const { data, error } = await client.rpc("auth_session_status");
       if (!error && data?.verified === true && data.account_type === "teacher" && data.approval_status === "approved") {
         return <TeacherWorkspace />;
@@ -38,16 +52,12 @@ async function ConnectedTeacherPortal() {
   } catch (error) {
     unstable_rethrow(error);
   }
-  return <div className="auth-form">
-    <h1 className="auth-heading">Teacher access</h1>
-    <p className="auth-intro">Ask your school or a ConnectPHL administrator for approval. Opening the teacher portal also requires a verified email-code session.</p>
-    <Link className="auth-link mt-5 inline-flex min-h-11 items-center" href="/home">Browse programs as a guest</Link>
-  </div>;
+  return <TeacherPortalSignIn accessRejected={signedIn} />;
 }
 
 export default function TeacherPage() {
-  return <SignInEntry backHref="/auth/login">
+  return <TeacherPortalShell>
     {IS_MAIN_APP_TERMS_DEMO ? <TeacherPortalPreview><TeacherWorkspace /></TeacherPortalPreview>
       : <Suspense fallback={<p role="status">Checking teacher access…</p>}><ConnectedTeacherPortal /></Suspense>}
-  </SignInEntry>;
+  </TeacherPortalShell>;
 }
