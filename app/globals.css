@@ -290,6 +290,22 @@
 .entry-shell .auth-password-input {
   padding-right: 56px;
 }
+.auth-password-input::placeholder {
+  color: transparent;
+}
+.auth-password-placeholder {
+  position: absolute;
+  inset: 0 56px 0 16px;
+  display: none;
+  align-items: center;
+  color: #5c6779;
+  font-size: 13px;
+  line-height: 1.2;
+  pointer-events: none;
+}
+.auth-password-input:placeholder-shown + .auth-password-placeholder {
+  display: flex;
+}
 .auth-password-toggle {
   position: absolute;
   top: 5px;
@@ -304,6 +320,20 @@
 }
 .auth-password-toggle:hover {
   background: #dcece7;
+}
+.auth-password-requirements {
+  display: grid;
+  gap: 4px;
+  color: #425661;
+  font-size: 14px;
+}
+.auth-password-requirements li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.auth-password-requirements li[data-met="true"] {
+  color: #21613e;
 }
 .auth-form .auth-primary {
   width: 100%;

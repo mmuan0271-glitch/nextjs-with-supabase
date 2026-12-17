@@ -2,13 +2,18 @@
 
 import { cn } from "@/lib/utils";
 import { createClient } from "@/lib/supabase/client";
-import { PasswordField } from "@/components/connect/password-field";
+import {
+  meetsSignupPasswordRequirements,
+  PasswordField,
+  SIGNUP_PASSWORD_PLACEHOLDER,
+  SIGNUP_PASSWORD_REQUIREMENTS_ERROR,
+} from "@/components/connect/password-field";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import type { SensitiveAgreement } from "@/lib/profiles/repository";
 import styles from "./signup-consent-demo.module.css";
-import { accountHref } from "@/lib/auth/journey";
+import { accountHref, SIGNUP_TERMS_URL } from "@/lib/auth/journey";
 import { AgreementBody } from "./agreement-body";
 import { SignupAgreement } from "./signup-agreement";
 import { StudentRegistrationFields } from "./student-registration-fields";
@@ -49,14 +54,14 @@ export function SupabaseSignUpForm({
       return;
     }
 
-    if (password !== repeatPassword) {
-      setError("Passwords do not match");
+    if (!meetsSignupPasswordRequirements(password)) {
+      setError(SIGNUP_PASSWORD_REQUIREMENTS_ERROR);
       setIsLoading(false);
       return;
     }
 
-    if (password.length < 6) {
-      setError("Use a password with at least 6 characters.");
+    if (password !== repeatPassword) {
+      setError("Passwords do not match");
       setIsLoading(false);
       return;
     }
@@ -120,16 +125,22 @@ export function SupabaseSignUpForm({
             label="Password"
             name="password"
             autoComplete="new-password"
+            placeholder={SIGNUP_PASSWORD_PLACEHOLDER}
             value={password}
+            showSignupRequirements
             descriptionId={errorId}
-            invalid={error === "Use a password with at least 6 characters."}
-            onChange={(e) => setPassword(e.target.value)}
+            invalid={error === SIGNUP_PASSWORD_REQUIREMENTS_ERROR}
+            onChange={(e) => {
+              setPassword(e.target.value);
+              if (error === SIGNUP_PASSWORD_REQUIREMENTS_ERROR) setError(null);
+            }}
           />
           <PasswordField
             id="signup-confirm-password"
             label="Confirm Password"
             name="confirm-password"
             autoComplete="new-password"
+            placeholder="Re-enter your password"
             value={repeatPassword}
             descriptionId={errorId}
             invalid={error === "Passwords do not match"}
@@ -139,6 +150,7 @@ export function SupabaseSignUpForm({
             <SignupAgreement accepted={accepted} onChange={setAccepted} hint="You’ll confirm the current agreement when saving your Smart Profile.">
               <p><strong>{agreement.title}</strong> · {agreement.version}</p>
               <AgreementBody title={agreement.title} body={agreement.body} />
+              <Link href={SIGNUP_TERMS_URL} target="_blank" rel="noreferrer" className="auth-link">Open the full Terms &amp; Privacy page (new tab)</Link>
             </SignupAgreement>
           ) : <section className={styles.agreement} aria-label="Terms and privacy agreement">
             <h2>Terms &amp; Privacy</h2>

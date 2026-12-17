@@ -1,6 +1,8 @@
 import { journeyReturn, profileHref } from "../journey";
 import { getSafeRedirectPath } from "./redirect";
 
+export const SIGNUP_TERMS_URL = "https://connectphilly.vercel.app/terms?from=signup";
+
 /** Auth is a gate into the app, never a destination that can gate itself. */
 export function signInDestination(value?: string | null): string {
   const safe = getSafeRedirectPath(value);

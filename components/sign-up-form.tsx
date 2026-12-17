@@ -1,9 +1,14 @@
 "use client";
 
 import { cn } from "@/lib/utils";
-import { PasswordField } from "@/components/connect/password-field";
+import {
+  meetsSignupPasswordRequirements,
+  PasswordField,
+  SIGNUP_PASSWORD_PLACEHOLDER,
+  SIGNUP_PASSWORD_REQUIREMENTS_ERROR,
+} from "@/components/connect/password-field";
 import { useMainAppDemo } from "@/components/connect/main-app-demo";
-import { IS_MAIN_APP_TERMS_DEMO, SAMPLE_EMAIL, SAMPLE_PASSWORD } from "@/lib/main-app-demo";
+import { IS_MAIN_APP_TERMS_DEMO, SAMPLE_EMAIL } from "@/lib/main-app-demo";
 import { SupabaseSignUpForm } from "./connect/supabase-sign-up-form";
 import type { SensitiveAgreement } from "@/lib/profiles/repository";
 import styles from "@/components/connect/signup-consent-demo.module.css";
@@ -12,9 +17,11 @@ import { SignupAgreement } from "./connect/signup-agreement";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { accountHref } from "@/lib/auth/journey";
+import { accountHref, SIGNUP_TERMS_URL } from "@/lib/auth/journey";
 import { StudentRegistrationFields } from "./connect/student-registration-fields";
 import { isEligibleStudent, STUDENT_ELIGIBILITY_MESSAGE } from "@/lib/auth/student-eligibility";
+
+const AGREEMENT_ERROR = "Please read and accept the agreement to create your sample account, or continue as a guest.";
 
 export function SignUpForm({ agreement, nextHref = "/profile", ...props }: React.ComponentPropsWithoutRef<"div"> & { agreement?: SensitiveAgreement | null; nextHref?: string }) {
   return IS_MAIN_APP_TERMS_DEMO ? <DemoSignUpForm nextHref={nextHref} {...props} /> : <SupabaseSignUpForm agreement={agreement ?? null} nextHref={nextHref} {...props} />;
@@ -29,6 +36,8 @@ function DemoSignUpForm({
   const [error, setError] = useState<string | null>(null);
   const [age, setAge] = useState("15");
   const [grade, setGrade] = useState("10");
+  const [password, setPassword] = useState("");
+  const [repeatPassword, setRepeatPassword] = useState("");
   const router = useRouter();
   const errorId = error ? "signup-error" : undefined;
 
@@ -41,7 +50,11 @@ function DemoSignUpForm({
       return;
     }
     if (!demo.accepted) {
-      setError("Please read and accept the agreement to create your sample account, or continue as a guest.");
+      setError(AGREEMENT_ERROR);
+      return;
+    }
+    if (!meetsSignupPasswordRequirements(password)) {
+      setError(SIGNUP_PASSWORD_REQUIREMENTS_ERROR);
       return;
     }
     router.replace(`/auth/sign-up-success?${new URLSearchParams({ next: nextHref })}`);
@@ -82,25 +95,32 @@ function DemoSignUpForm({
             label="Password"
             name="password"
             autoComplete="off"
-            value={SAMPLE_PASSWORD}
-            readOnly
+            placeholder={SIGNUP_PASSWORD_PLACEHOLDER}
+            value={password}
+            showSignupRequirements
             descriptionId={errorId}
-            onChange={() => {}}
+            invalid={error === SIGNUP_PASSWORD_REQUIREMENTS_ERROR}
+            onChange={(e) => {
+              setPassword(e.target.value);
+              if (error === SIGNUP_PASSWORD_REQUIREMENTS_ERROR) setError(null);
+            }}
           />
           <PasswordField
             id="signup-confirm-password"
             label="Confirm Password"
             name="confirm-password"
             autoComplete="off"
-            value={SAMPLE_PASSWORD}
-            readOnly
+            placeholder="Re-enter your password"
+            value={repeatPassword}
+            required={false}
             descriptionId={errorId}
-            onChange={() => {}}
+            onChange={(e) => setRepeatPassword(e.target.value)}
           />
           <SignupAgreement accepted={demo.accepted} onChange={accepted => { demo.setAccepted(accepted); setError(null); }}
             hint="Sample agreement. Your choice stays in this preview session.">
             <p>Sample wording for this preview.</p>
             {DEMO_AGREEMENT_SECTIONS.map(section => <section key={section.title}><h3>{section.title}</h3><p>{section.body}</p></section>)}
+            <Link href={SIGNUP_TERMS_URL} target="_blank" rel="noreferrer" className="auth-link">Open the full Terms &amp; Privacy page (new tab)</Link>
           </SignupAgreement>
           {error && (
             <p id="signup-error" className="auth-error" role="alert">
